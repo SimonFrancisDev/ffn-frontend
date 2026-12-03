@@ -183,7 +183,7 @@ Powered by the Triple-P Orbit Engine, it ensures predictable earnings, controlle
     type: 'advanced',
     title: 'Freedom-Plus Program',
     eyebrow: 'Advanced Growth Engine',
-    status: 'Future Phase',
+    status: 'Live',
 
     headline: 'Growth Engine. Higher Levels. Greater Freedom.',
 
@@ -251,8 +251,8 @@ With higher levels, wider earnings, and the Infinity Bonus Pool, it delivers gre
       mobileLight: '/images/landing/cards/freedom-plus-card-mobile-light.png',
     },
 
-    isLive: false,
-    route: 'freedom-plus',
+    isLive: true,
+    route: 'freedomPlus',
   },
 
   {
@@ -260,7 +260,7 @@ With higher levels, wider earnings, and the Infinity Bonus Pool, it delivers gre
     type: 'tiered',
     title: 'Freedom NFT Program',
     eyebrow: 'Membership & Reward Layer',
-    status: 'Coming Soon',
+    status: 'Live',
 
     headline:
       'A structured membership and reward system built on participation, progression, and sustainability.',
@@ -307,8 +307,8 @@ With higher levels, wider earnings, and the Infinity Bonus Pool, it delivers gre
       mobileLight: '/images/landing/cards/nft-card-mobile-light.png',
     },
 
-    isLive: false,
-    route: 'nft',
+    isLive: true,
+    route: 'freedomNft',
   },
 
   {

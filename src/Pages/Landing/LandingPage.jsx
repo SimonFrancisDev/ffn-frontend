@@ -464,7 +464,7 @@ Powered by the Triple-P Orbit Engine, it ensures predictable earnings, controlle
     type: 'advanced',
     title: 'Freedom-Plus Program',
     eyebrow: 'Expansion Pathway',
-    status: 'Coming Soon',
+    status: 'Live',
 
     headline: 'Growth Engine. Higher Levels. Greater Freedom.',
 
@@ -532,8 +532,8 @@ It delivers greater rewards, deeper engagement, and sustainable long-term growth
       mobileLight: '/images/landing/cards/freedom-plus-card-mobile-light.png',
     },
 
-    isLive: false,
-    route: 'freedom-plus',
+    isLive: true,
+    route: 'freedomPlus',
   },
 
   {
@@ -541,7 +541,7 @@ It delivers greater rewards, deeper engagement, and sustainable long-term growth
     type: 'tiered',
     title: 'Freedom NFT Program',
     eyebrow: 'Tiered Access Program',
-    status: 'Coming Soon',
+    status: 'Live',
 
     headline:
       'A structured membership and reward system built on participation, progression, and sustainability.',
@@ -588,8 +588,8 @@ It delivers greater rewards, deeper engagement, and sustainable long-term growth
       mobileLight: '/images/landing/cards/nft-card-mobile-light.png',
     },
 
-    isLive: false,
-    route: 'nft',
+    isLive: true,
+    route: 'freedomNft',
   },
 
   {
@@ -1596,7 +1596,8 @@ function LandingPage({ onNavigate }) {
     const linkedProgram = PROGRAMS.find((program) => program.id === slide.programId)
 
     if (linkedProgram?.isLive) {
-      primaryCtaAction()
+      if (linkedProgram.route === 'activation') primaryCtaAction()
+      else handleProgramSelect(linkedProgram)
       return
     }
 

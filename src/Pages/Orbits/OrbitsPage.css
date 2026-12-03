@@ -5305,6 +5305,21 @@
   line-height: 1.45;
 }
 
+.ffn-orbit-cockpit__list--members {
+  max-height: min(52vh, 30rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ffn-orbit-cockpit__list--members .ffn-orbit-cockpit__list-item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ffn-orbit-cockpit__list--members .ffn-orbit-cockpit__list-item > strong { flex: 1; min-width: 0; }
+.ffn-orbit-cockpit__list--members .ffn-orbit-cockpit__list-item > span { flex-shrink: 0; }
+.position-modal .modal-detail > .orbit-copy-value { width: min(100%, 360px); }
+
 .orbit-position-local-overlay {
   position: fixed;
   inset: 0;

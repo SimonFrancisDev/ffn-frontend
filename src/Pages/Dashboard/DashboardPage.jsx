@@ -365,12 +365,20 @@ const DashboardLineChart = ({ series = [], totalParticipants = 0 }) => {
 }
 
 const DashboardPage = ({ program = 'f-freedom' }) => {
+  const { account, isConnected } = useWallet()
+  const { subjectAddress } = useSpace()
+  const identity = `${program}:${(account || '').toLowerCase()}:${(subjectAddress || '').toLowerCase()}:${isConnected}`
+  return <DashboardView key={identity} program={program} />
+}
+
+const DashboardView = ({ program }) => {
   const { t } = useTranslation()
   const dashboardT = useCallback((key, fallback, options) => t(`dashboardPage.${key}`, fallback, options), [t])
   const { isConnected, account } = useWallet()
   const { subjectAddress } = useSpace()
   const toast = useToast()
   const toastRef = useRef(toast)
+  const communityRequestRef = useRef(0)
   toastRef.current = toast
   const isFreedomPlus = program === 'freedom-plus'
   const targetWallet = subjectAddress || account || ''
@@ -531,21 +539,6 @@ const DashboardPage = ({ program = 'f-freedom' }) => {
     }
   }, [targetWallet, account, dashboardT])
 
-  const fetchCommunityStats = useCallback(async () => {
-    const payload = await fetchJson('/api/community/stats')
-    const data = payload?.data || {}
-    const metrics = buildGlobalMetrics({}, data)
-
-    setCommunityStats(metrics)
-
-    setIndexedTreasury((prev) => ({
-      ...prev,
-      ...metrics,
-      nftPool: metrics.nftPool || prev.nftPool || '0.00',
-      operations: metrics.operations || prev.operations || '0.00',
-    }))
-  }, [])
-
   // const fetchCommunitySummary = useCallback(async () => {
   //   const payload = await fetchJson('/api/community/summary')
   //   const data = payload?.data || {}
@@ -576,9 +569,14 @@ const DashboardPage = ({ program = 'f-freedom' }) => {
 
 
   const fetchCommunitySummary = useCallback(async () => {
-  const payload = await fetchJson('/api/community/summary')
-  const data = payload?.data || {}
-  const publicData = data.public || {}
+  const request = ++communityRequestRef.current
+  const [payload, statsPayload] = await Promise.all([
+    fetchJson('/api/community/summary'),
+    fetchJson('/api/community/stats').catch(() => null),
+  ])
+  if (request !== communityRequestRef.current) return
+  const publicData = payload?.data?.public
+  if (!publicData || typeof publicData !== 'object') throw new Error('Community financial summary unavailable')
 
   setPublicSummary({
     totalParticipants: Number(publicData.totalParticipants || 0),
@@ -588,7 +586,7 @@ const DashboardPage = ({ program = 'f-freedom' }) => {
 
   setTotalParticipants(Number(publicData.totalParticipants || 0))
 
-  const metrics = buildGlobalMetrics(publicData, {})
+  const metrics = buildGlobalMetrics(publicData, { totalReceipts: statsPayload?.data?.totalReceipts })
 
   setCommunityStats((prev) => ({
     ...prev,
@@ -804,7 +802,6 @@ const DashboardPage = ({ program = 'f-freedom' }) => {
       }
       const results = await Promise.allSettled([
         fetchMemberSummary(),
-        fetchCommunityStats(),
         fetchCommunitySummary(),
         fetchGrowthData(),
         fetchAnnouncements(),
@@ -841,7 +838,6 @@ const DashboardPage = ({ program = 'f-freedom' }) => {
     fetchFreedomPlusDashboard,
     fetchCanonicalParticipantData,
     fetchAnnouncements,
-    fetchCommunityStats,
     fetchCommunitySummary,
     fetchGrowthData,
     fetchMemberSummary,
@@ -1118,7 +1114,7 @@ const DashboardPage = ({ program = 'f-freedom' }) => {
                 <PiggyBank size={12} /> {isFreedomPlus ? 'System Charges' : dashboardT('overview.currentEscrow', 'Current Escrow')}
               </span>
               <strong className="dashboard-hero__mini-value">
-                <AnimatedMetricValue value={indexedTreasury.currentEscrowLocked} prefix="$" decimals={2} />
+                <AnimatedMetricValue value={isFreedomPlus ? communityStats.systemChargeTotal : indexedTreasury.currentEscrowLocked} prefix="$" decimals={2} />
               </strong>
             </div>
           </div>

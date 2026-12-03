@@ -7,6 +7,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { transformSync } from 'esbuild'
 import { parseUnits } from 'ethers'
 import * as walletReads from '../src/utils/walletReads.js'
+import i18next from 'i18next'
+
+const i18n = i18next.createInstance()
+await i18n.init({ lng: 'en', keySeparator: false, resources: { en: { translation: JSON.parse(readFileSync(new URL('../src/locales/en/common.json', import.meta.url), 'utf8')) } } })
 
 const require = createRequire(import.meta.url)
 function compile(path, mocks = {}, define = {}) {
@@ -19,11 +23,14 @@ function compile(path, mocks = {}, define = {}) {
 }
 const { FREEDOM_PLUS_LEVELS: levels, tokenUnits } = compile('../src/Services/freedomPlus.js', {
   './apiConfig': {}, './web3': {}, './earlyAccess': {}, '../abis/USDT.json': [],
+  '../constants/addresses': { NETWORK_CONFIG: { chainId: '0x89', chainName: 'Polygon Mainnet' } },
+  '../utils/nftReceipt.js': {},
 }, { 'import.meta.env': '{}' })
 const { default: ActivationCenter } = compile('../src/Pages/FreedomPlus/FreedomPlusActivationCenter.jsx', {
   '../../Services/freedomPlus': { tokenUnits },
   '../../utils/walletReads.js': walletReads,
-  '../../components/charts/InstitutionalCharts': { ProgressionLineChart: () => null },
+  '../../components/charts/InstitutionalCharts': { LevelProgressionTrack: () => null },
+  'react-i18next': { useTranslation: () => ({ t: i18n.t.bind(i18n) }) },
   './FreedomPlusOrbit': { __esModule: true, default: () => null },
   '../ActivationCenter/ActivationCenterPage.css': {},
 })

@@ -299,8 +299,8 @@
 .fp-focused-orbit__summary span,.fp-focused-orbit__summary strong{display:block}.fp-focused-orbit__summary span{color:var(--ffn-text-muted);font-size:11px;text-transform:uppercase}.fp-focused-orbit__summary strong{margin-top:5px;font-size:21px}
 .fp-focused-orbit__canvas{display:grid;place-items:center;min-height:610px;padding:28px;border:1px solid var(--ffn-border);background:var(--ffn-surface);overflow:hidden;overscroll-behavior:contain}
 .fp-focused-orbit__canvas .fp-orbit-stage{width:min(760px,100%)}
-.fp-focused-orbit .fp-orbit-node{cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
-.fp-focused-orbit .fp-orbit-node:hover,.fp-focused-orbit .fp-orbit-node.is-selected{z-index:5;transform:translate(-50%,-50%) scale(1.12);box-shadow:0 0 0 4px color-mix(in srgb,var(--ffn-primary) 22%,transparent)}
+.fp-focused-orbit .fp-orbit-node{cursor:pointer;transition:scale .18s ease,box-shadow .18s ease,border-color .18s ease}
+.fp-focused-orbit .fp-orbit-node:hover,.fp-focused-orbit .fp-orbit-node.is-selected{z-index:5;scale:1.12;box-shadow:0 0 0 4px color-mix(in srgb,var(--ffn-primary) 22%,transparent)}
 .fp-focused-orbit .fp-orbit-node.is-owner,.fp-focused-orbit .fp-orbit-node.is-filled{border-color:#24b77a;background:color-mix(in srgb,#16845b 78%,var(--ffn-surface));color:#fff}.fp-focused-orbit .fp-orbit-node.is-empty{border:2px solid #df4f58;background:color-mix(in srgb,#df4f58 10%,var(--ffn-surface));color:#c93d47}.fp-focused-orbit .fp-orbit-node.is-next{border-color:#f3b33d;background:color-mix(in srgb,#f3b33d 25%,var(--ffn-surface));color:#b36c00;box-shadow:0 0 0 4px color-mix(in srgb,#f3b33d 18%,transparent)}.fp-focused-orbit .fp-orbit-node.is-payment{outline:2px solid #e59a37;outline-offset:2px}
 .fp-position-overlay{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:20px;background:rgba(3,10,18,.76);backdrop-filter:blur(5px)}
 .fp-position-modal{width:min(680px,100%);max-height:calc(100vh - 40px);overflow:auto;border:1px solid var(--ffn-border);border-top:3px solid var(--ffn-primary);background:var(--ffn-surface);color:var(--ffn-text);box-shadow:0 28px 90px rgba(0,0,0,.5)}

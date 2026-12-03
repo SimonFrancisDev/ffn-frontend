@@ -3,6 +3,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import babel from '@babel/core'
 import { ethers } from 'ethers'
+import i18next from 'i18next'
+
+const i18n = i18next.createInstance()
+await i18n.init({ lng: 'en', resources: { en: { translation: JSON.parse(readFileSync(new URL('../src/locales/en/common.json', import.meta.url), 'utf8')) } }, keySeparator: false })
 
 const source = readFileSync(new URL('../src/Pages/FreedomPlus/FreedomPlusPage.jsx', import.meta.url), 'utf8')
 const ast = babel.parseSync(source, { configFile: false, babelrc: false, parserOpts: { plugins: ['jsx'] } })
@@ -32,6 +36,7 @@ function harness(options = {}) {
     registration: { register: 'register', activateLevel: 'activate' },
   }
   const context = {
+    fpT: (key, values) => i18n.t(`freedomPlusActivation.${key}`, values),
     activationInFlight: { current: false }, busy: '', isConnected: true,
     account: '0xf0152a2490a854712fae8fd32ffcd9729082a09d',
     sponsor: '0x3a596f67585f27cfd7f449fec0a92b7bf34b1df5',
@@ -42,7 +47,7 @@ function harness(options = {}) {
     getFreedomPlusReadContracts: () => read, getFreedomPlusWriteContracts: () => contracts,
     tokenUnits: (value) => ethers.parseUnits(String(value), 6), formatToken: (value) => ethers.formatUnits(value, 6),
     setBusy: () => {}, setTxState: () => {}, load: async () => {},
-    toast: { info: () => {}, success: () => {}, error: (error) => errors.push(error) },
+    toast: { info: () => {}, success: () => {}, danger: (error) => errors.push(error) },
     normalizeError: (error) => ({ message: error.message }), txErrorState: (error) => ({ error }),
     reconcileAfterWrite: async () => true,
     sendBuffered: async (method, args) => {

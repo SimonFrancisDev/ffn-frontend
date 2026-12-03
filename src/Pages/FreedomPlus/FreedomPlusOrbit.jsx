@@ -1,5 +1,6 @@
-import { Check, LockKeyhole, User } from 'lucide-react'
+import { Check, User } from 'lucide-react'
 import { formatToken } from '../../Services/freedomPlus'
+import { OrbitIdentityTrigger } from '../../components/orbits/OrbitParticipantDetails'
 
 const STRUCTURES = {
   P39: { rings: [[1, 2, 3], [4, 7, 10, 5, 8, 11, 6, 9, 12], [13, 22, 31, 16, 25, 34, 19, 28, 37, 14, 23, 32, 17, 26, 35, 20, 29, 38, 15, 24, 33, 18, 27, 36, 21, 30, 39]], starts: [-90, -130, -143.333], parent: (p) => p <= 3 ? 0 : p <= 12 ? ((p - 4) % 3) + 1 : ((p - 13) % 9) + 4 },
@@ -68,6 +69,7 @@ export default function FreedomPlusOrbit({ orbitType, positions = [], owner, onS
         const relationship = isOwner ? 'owner' : record?.relationship || (record ? 'indirect' : position === nextPosition ? 'next' : 'available')
         const selectable = record || { position, ring: ringIndex + 1, cycle: null, empty: true, relationship }
         return (
+          <OrbitIdentityTrigger key={position} address={record?.participant} referralId={record?.participantReferralId} position={position}>
           <button
             type="button"
             key={position}
@@ -76,10 +78,11 @@ export default function FreedomPlusOrbit({ orbitType, positions = [], owner, onS
             onClick={() => onSelect?.(selectable)}
             title={record ? `Position ${position}, Ring ${ringIndex + 1}, ${record.participant}` : `Position ${position}, Ring ${ringIndex + 1}, empty`}
           >
-            {record ? (isFinancial ? <LockKeyhole /> : <Check />) : <span>{position}</span>}
+            {record ? <Check /> : <span>{position}</span>}
             <em>{position}</em>
             {record?.amount ? <small>{formatToken(record.amount)}</small> : null}
           </button>
+          </OrbitIdentityTrigger>
         )
       }))}
       <div className="fp-orbit-legend"><span><i className="filled" />Filled</span><span><i className="next" />Next to fill</span><span><i className="unfilled" />Unfilled</span><span><i className="structural-line" />Structural path</span></div>

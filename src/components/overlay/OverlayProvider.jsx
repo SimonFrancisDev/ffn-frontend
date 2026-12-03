@@ -160,16 +160,16 @@ function OverlayFrame({ item, onClose }) {
 
 export function OverlayProvider({ children }) {
   const [items, setItems] = useState([])
+  const itemsRef = useRef([])
   const root = typeof document !== 'undefined' ? getOverlayRoot() : null
 
   useBodyScrollLock(items.length > 0)
 
   const closeOverlay = useCallback((id, reason = 'api', options = {}) => {
-    let closedItem = null
-    setItems((current) => {
-      closedItem = current.find((item) => item.id === id) || null
-      return current.filter((item) => item.id !== id)
-    })
+    // Close handlers must run even when React defers the state update.
+    const closedItem = itemsRef.current.find((item) => item.id === id)
+    itemsRef.current = itemsRef.current.filter((item) => item.id !== id)
+    setItems(itemsRef.current)
 
     if (options.notify !== false) {
       closedItem?.onClose?.(reason)
@@ -177,20 +177,21 @@ export function OverlayProvider({ children }) {
   }, [])
 
   const closeAllOverlays = useCallback(() => {
-    setItems([])
+    itemsRef.current = []
+    setItems(itemsRef.current)
   }, [])
 
   const openOverlay = useCallback((config) => {
     const id = config.id || `overlay-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    setItems((current) => [...current.filter((item) => item.id !== id), { ...config, id }])
+    itemsRef.current = [...itemsRef.current.filter((item) => item.id !== id), { ...config, id }]
+    setItems(itemsRef.current)
     return id
   }, [])
 
   const updateOverlay = useCallback((id, patch = {}) => {
     if (!id) return
-    setItems((current) =>
-      current.map((item) => (item.id === id ? { ...item, ...patch, id } : item))
-    )
+    itemsRef.current = itemsRef.current.map((item) => (item.id === id ? { ...item, ...patch, id } : item))
+    setItems(itemsRef.current)
   }, [])
 
   const openModal = useCallback((config) => openOverlay({ ...config, kind: 'modal' }), [openOverlay])

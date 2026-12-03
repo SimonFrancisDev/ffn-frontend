@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ethers } from 'ethers'
+import { useTranslation } from 'react-i18next'
 import { Activity, AlertTriangle, ArrowRight, ArrowUpRight, Check, CheckCircle2, Coins, History, LayoutDashboard, Lock, LockKeyhole, Network, RefreshCw, ShieldCheck, Trophy, User, UserPlus, Wallet } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useWallet } from '../../hooks/useWallet'
@@ -17,7 +18,8 @@ import FreedomPlusFocusedOrbit from './FreedomPlusFocusedOrbit'
 import FreedomPlusOverview from './FreedomPlusOverview'
 import FreedomPlusTokens from './FreedomPlusTokens'
 import FreedomNftOverview from './FreedomNftOverview'
-import NftPoolSummary from '../../components/metrics/NftPoolSummary'
+import RegisteredNftPoolSummary from '../../components/metrics/RegisteredNftPoolSummary'
+import { canShowNftBalances } from '../../utils/nftVisibility'
 import { FreedomNftMembership, FreedomNftRewards, FreedomNftSuccessModal } from './FreedomNftPages'
 import {
   FREEDOM_PLUS_ADDRESSES,
@@ -81,6 +83,8 @@ export default function FreedomPlusPage(props) {
 }
 
 function WalletProgramPage({ initialTab = 'overview' }) {
+  const { t } = useTranslation()
+  const fpT = (key, values) => t(`freedomPlusActivation.${key}`, values)
   const navigate = useNavigate()
   const location = useLocation()
   const { account, isConnected, connect } = useWallet()
@@ -106,6 +110,7 @@ function WalletProgramPage({ initialTab = 'overview' }) {
   const [activationSummary, setActivationSummary] = useState(null)
   const [networkReady, setNetworkReady] = useState(false)
   const [gateway, setGateway] = useState({ registered: false, levelOneActive: false })
+  const showNftBalances = canShowNftBalances({ account, isConnected, registered: gateway.registered, networkReady, loading })
   const [nftSuccess, setNftSuccess] = useState(null)
   const [readIssues, setReadIssues] = useState([])
   const [rewardPeriodsVerified, setRewardPeriodsVerified] = useState(false)
@@ -374,7 +379,7 @@ function WalletProgramPage({ initialTab = 'overview' }) {
   }, [account, data?.chain?.registered, loadOrbit, tab])
 
   const reconcileAfterWrite = async ({ level, registration = false, hash }) => {
-    setTxState({ status: 'running', stage: 'indexing', hash, note: 'Confirmed on-chain. Synchronizing your Freedom-Plus account state.', error: null })
+    setTxState({ status: 'running', stage: 'indexing', hash, note: fpT('tx.indexing'), error: null })
     const read = getFreedomPlusReadContracts()
     const chainConfirmed = registration ? await read.registration.isRegistered(account) : await read.registration.isLevelActive(account, level)
     if (!chainConfirmed) throw new Error('The mined transaction did not produce the expected Freedom-Plus state.')
@@ -403,20 +408,20 @@ function WalletProgramPage({ initialTab = 'overview' }) {
     const amount = tokenUnits(price)
     const allowance = await contracts.usdt.allowance(account, FREEDOM_PLUS_ADDRESSES.levelManager)
     if (allowance >= amount) return
-    setTxState({ status: 'running', stage: 'signing', hash: '', note: 'Step 1 of 2: approve exactly ' + price.toLocaleString() + ' USDT. Activation has not started yet.', error: null })
+    setTxState({ status: 'running', stage: 'signing', hash: '', note: fpT('tx.approveExact', { amount: price.toLocaleString() }), error: null })
     const approval = await sendBuffered(contracts.usdt.approve, [FREEDOM_PLUS_ADDRESSES.levelManager, amount])
-    setTxState({ status: 'running', stage: 'pending', hash: approval.hash, note: 'USDT approval submitted. Waiting for confirmation before requesting the program transaction.', error: null })
-    toast.info('USDT approval submitted. This is not the program activation.')
+    setTxState({ status: 'running', stage: 'pending', hash: approval.hash, note: fpT('tx.approvalPending'), error: null })
+    toast.info(fpT('tx.approvalNotice'))
     const receipt = await approval.wait()
     if (!receipt || receipt.status !== 1) throw new Error('USDT approval was not confirmed successfully.')
-    setTxState({ status: 'running', stage: 'signing', hash: '', note: 'Step 2 of 2: approval confirmed. Confirm the Freedom-Plus transaction in your wallet.', error: null })
+    setTxState({ status: 'running', stage: 'signing', hash: '', note: fpT('tx.approvalConfirmed'), error: null })
   }
 
   const register = async () => {
     if (activationInFlight.current || busy) return
     activationInFlight.current = true
     setBusy('register')
-    setTxState({ status: 'running', stage: 'preflight', hash: '', note: 'Checking sponsor, F-Freedom gateway, balance, allowance and network.', error: null })
+    setTxState({ status: 'running', stage: 'preflight', hash: '', note: fpT('tx.registerChecks'), error: null })
     let hash = ""
     try {
       if (!isConnected || !account) throw new Error('Connect your wallet before continuing.')
@@ -432,14 +437,14 @@ function WalletProgramPage({ initialTab = 'overview' }) {
       if (await read.registration.isRegistered(account)) { await load({ forceChain: true }); throw new Error('AlreadyRegistered') }
       const contracts = getFreedomPlusWriteContracts()
       await ensureApproval(contracts, 50)
-      setTxState({ status: 'running', stage: 'signing', hash: '', note: 'Confirm Freedom-Plus Level 1 activation in your wallet.', error: null })
+      setTxState({ status: 'running', stage: 'signing', hash: '', note: fpT('tx.registerSign'), error: null })
       const tx = await sendBuffered(contracts.registration.register, [sponsorWallet])
       hash = tx.hash
-      setTxState({ status: 'running', stage: 'pending', hash, note: 'Registration and Level 1 activation submitted. Waiting for confirmation.', error: null })
+      setTxState({ status: 'running', stage: 'pending', hash, note: fpT('tx.registerPending'), error: null })
       const receipt = await tx.wait()
       if (!receipt || receipt.status !== 1) throw new Error('Registration transaction reverted.')
       const indexed = await reconcileAfterWrite({ level: 1, registration: true, hash })
-      const note = indexed ? 'Registration, Level 1 activation and FPT issuance are confirmed and indexed.' : 'Registration and Level 1 are confirmed on-chain. Indexed details are still synchronizing.'
+      const note = indexed ? fpT('tx.registerIndexed') : fpT('tx.registerSyncing')
       setTxState({ status: 'complete', stage: 'complete', hash, note, error: null })
       toast.success(note)
     } catch (error) {
@@ -453,7 +458,7 @@ function WalletProgramPage({ initialTab = 'overview' }) {
     activationInFlight.current = true
     const key = 'level-' + level
     setBusy(key)
-    setTxState({ status: 'running', stage: 'preflight', hash: '', note: 'Checking Level ' + level + ' eligibility, balance and previous-level state.', error: null })
+    setTxState({ status: 'running', stage: 'preflight', hash: '', note: fpT('tx.levelChecks', { level }), error: null })
     let hash = ""
     try {
       if (!isConnected || !account) throw new Error('Connect your wallet before continuing.')
@@ -466,14 +471,14 @@ function WalletProgramPage({ initialTab = 'overview' }) {
       if (balance < tokenUnits(price)) throw new Error('Insufficient USDT balance. Level ' + level + ' requires ' + price.toLocaleString() + ' USDT; this wallet has ' + formatToken(balance) + ' USDT.')
       const contracts = getFreedomPlusWriteContracts()
       await ensureApproval(contracts, price)
-      setTxState({ status: 'running', stage: 'signing', hash: '', note: 'Confirm Level ' + level + ' activation in your wallet.', error: null })
+      setTxState({ status: 'running', stage: 'signing', hash: '', note: fpT('tx.levelSign', { level }), error: null })
       const tx = await sendBuffered(contracts.registration.activateLevel, [level])
       hash = tx.hash
-      setTxState({ status: 'running', stage: 'pending', hash, note: 'Level ' + level + ' activation submitted. Waiting for confirmation.', error: null })
+      setTxState({ status: 'running', stage: 'pending', hash, note: fpT('tx.levelPending', { level }), error: null })
       const receipt = await tx.wait()
       if (!receipt || receipt.status !== 1) throw new Error('Level ' + level + ' activation reverted.')
       const indexed = await reconcileAfterWrite({ level, hash })
-      const note = indexed ? 'Level ' + level + ' activation is confirmed and indexed.' : 'Level ' + level + ' is confirmed on-chain. Indexed details are still synchronizing.'
+      const note = indexed ? fpT('tx.levelIndexed', { level }) : fpT('tx.levelSyncing', { level })
       setTxState({ status: 'complete', stage: 'complete', hash, note, error: null })
       toast.success(note)
     } catch (error) {
@@ -582,12 +587,12 @@ function WalletProgramPage({ initialTab = 'overview' }) {
       {isConnected && readIssues.length > 0 && (
         <section className="fp-read-warning" role="status">
           <AlertTriangle />
-          <div><strong>Some live wallet values are temporarily unavailable</strong><p>{readIssues.join(', ')}. Any previously loaded values are retained for reference; their current values could not be verified.</p></div>
-          <button type="button" onClick={() => load({ forceChain: true })} disabled={loading}><RefreshCw className={loading ? 'spin' : ''} />Retry</button>
+          <div><strong>{fpT('readWarning')}</strong><p>{fpT('readWarningHint', { fields: readIssues.join(', ') })}</p></div>
+          <button type="button" onClick={() => load({ forceChain: true })} disabled={loading}><RefreshCw className={loading ? 'spin' : ''} />{fpT('retry')}</button>
         </section>
       )}
 
-      {!isProgramOverview && tab !== 'levels' && tab !== 'nftOverview' && tab !== 'tokens' && tab !== 'orbits' && isConnected && (
+      {!isProgramOverview && tab !== 'levels' && tab !== 'nftOverview' && tab !== 'tokens' && tab !== 'orbits' && isConnected && (!isNftView || showNftBalances) && (
         <section className="fp-metrics">
             <article><span>FFN ID</span><strong>{gateway.registered || data?.chain?.registered ? (referralId || 'Resolving...') : 'Not registered'}</strong><small>{short(account)}</small></article>
             {isNftView
@@ -603,14 +608,14 @@ function WalletProgramPage({ initialTab = 'overview' }) {
       )}
 
       {tab === 'levels' && isConnected && !networkReady && (
-        <InlineAlert tone="warning" title={`Switch to ${NETWORK_CONFIG.chainName}`} icon={AlertTriangle}>
-          <p>Your wallet is connected to another network. Registration and level activation remain blocked until the configured network is selected.</p>
+        <InlineAlert tone="warning" title={fpT('switchNetwork', { network: NETWORK_CONFIG.chainName })} icon={AlertTriangle}>
+          <p>{fpT('networkWarning')}</p>
         </InlineAlert>
       )}
 
       {tab === 'levels' && isConnected && loading && !data && (
         <section className="fp-activation-loading" aria-live="polite">
-          <RefreshCw className="spin" /><div><h2>Loading activation state</h2><p>Confirming registration, active levels, balances and indexed orbit cycles.</p></div>
+          <RefreshCw className="spin" /><div><h2>{fpT('loading')}</h2><p>{fpT('loadingDetail')}</p></div>
         </section>
       )}
 
@@ -620,7 +625,13 @@ function WalletProgramPage({ initialTab = 'overview' }) {
             ))}
       </nav>}
 
-      {isNftView && tab !== 'nftOverview' && <section className="fn-pool-band"><NftPoolSummary layout="wide" /></section>}
+      {isNftView && tab !== 'nftOverview' && <RegisteredNftPoolSummary allowed={showNftBalances} />}
+      {isNftView && tab !== 'nftOverview' && isConnected && !showNftBalances && <section className="fp-empty" role="status">
+        <ShieldCheck /><h2>{t('nftVisibility.title', { defaultValue: 'Registered member access' })}</h2>
+        <p>{loading ? t('nftVisibility.checking', { defaultValue: 'Checking your registration...' })
+          : !networkReady ? t('freedomPlusActivation.switchNetwork', { network: NETWORK_CONFIG.chainName })
+          : t('nftVisibility.required', { defaultValue: 'Verified F-Freedom registration is required to view NFT balances and account details.' })}</p>
+      </section>}
 
       {isConnected && (data?.chain?.registered || tab === 'levels' || isNftView) && <TransactionStatus txState={txState} onReset={() => setTxState({ status: 'idle', stage: 'idle', hash: '', note: '', error: null })} explorerBaseUrl={`${NETWORK_CONFIG.blockExplorerUrls[0]}/tx`} />}
 
@@ -636,9 +647,9 @@ function WalletProgramPage({ initialTab = 'overview' }) {
 
           {tab === 'tokens' && <FreedomPlusTokens account={account} data={data} loading={loading} onRefresh={load} readIssues={readIssues} />}
 
-          {tab === 'nftOverview' && <FreedomNftOverview membership={membership} membershipVerified={membershipVerified} rewardCycleStatus={rewardCycleStatus} formatToken={formatToken} openView={openView} />}
+          {tab === 'nftOverview' && <FreedomNftOverview membership={membership} membershipVerified={membershipVerified} rewardCycleStatus={rewardCycleStatus} formatToken={formatToken} openView={openView} showBalances={showNftBalances} />}
 
-          {tab === 'rewards' && <FreedomNftRewards membership={membership} membershipVerified={membershipVerified} rewardCycleStatus={rewardCycleStatus} rewardPeriodsVerified={rewardPeriodsVerified} rewardPeriods={rewardPeriods} formatToken={formatToken} wallet={account} ffnId={referralId} />}
+          {tab === 'rewards' && showNftBalances && <FreedomNftRewards membership={membership} membershipVerified={membershipVerified} rewardCycleStatus={rewardCycleStatus} rewardPeriodsVerified={rewardPeriodsVerified} rewardPeriods={rewardPeriods} formatToken={formatToken} wallet={account} ffnId={referralId} />}
 
           {tab === 'levels' && (
             <FreedomPlusActivationCenter
@@ -682,7 +693,7 @@ function WalletProgramPage({ initialTab = 'overview' }) {
           )}
           {tab === 'orbits' && <section className="fp-panel"><div className="fp-toolbar"><label>Level<select value={selectedLevel} onChange={(event) => { setSelectedLevel(Number(event.target.value)); setSelectedPosition(null) }}>{FREEDOM_PLUS_LEVELS.map((item) => <option key={item.level} value={item.level}>Level {item.level} / {item.orbit}</option>)}</select></label><label>Cycle<input type="number" min="1" value={cycle} placeholder="Current" onChange={(event) => { setCycle(event.target.value); setSelectedPosition(null) }} /></label><button type="button" onClick={loadOrbit}><RefreshCw />Refresh</button></div><div className="fp-orbit-summary"><article><span>Orbit engine</span><strong>{selectedLevelConfig?.orbit}</strong><small>Level {selectedLevel}</small></article><article><span>Recorded positions</span><strong>{visualOrbit.length} / {selectedLevelConfig?.positions}</strong><small>{cycle ? `Cycle ${cycle}` : orbitCycles.length ? `Current cycle ${orbitCycles[0]}` : 'Current cycle'}</small></article><article><span>Ring structure</span><strong>{selectedLevelConfig?.rings}</strong><small>Deterministic parent topology</small></article><article><span>Payout roles</span><strong>{selectedLevelConfig?.payouts}</strong><small>Roles remain independently recorded</small></article></div><div className="fp-orbit-layout"><FreedomPlusOrbit orbitType={selectedLevelConfig?.orbit} positions={visualOrbit} owner={account} onSelect={setSelectedPosition} /><aside className="fp-position-inspector">{selectedPosition ? <><span>Position {selectedPosition.position}</span><h3>{selectedPosition.financial ? 'Payment-linked placement' : 'Structural placement'}</h3><dl><div><dt>Participant</dt><dd title={selectedPosition.participant}>{short(selectedPosition.participant)}</dd></div><div><dt>Matrix parent</dt><dd title={selectedPosition.structuralParent}>{short(selectedPosition.structuralParent)}</dd></div><div><dt>Ring</dt><dd>{selectedPosition.ring || selectedPosition.line}</dd></div><div><dt>Cycle</dt><dd>{selectedPosition.cycle}</dd></div><div><dt>Amount</dt><dd>{formatToken(selectedPosition.amount)} USDT</dd></div></dl></> : <><Network /><h3>Select a filled position</h3><p>Inspect its participant, exact structural parent, ring, cycle and recorded amount.</p></>}</aside></div><div className="fp-section-title"><History /><div><h2>Position ledger</h2><p>The diagram and table show the selected cycle only.</p></div></div><div className="fp-table-wrap"><table><thead><tr><th>Cycle</th><th>Position</th><th>Ring</th><th>Participant</th><th>Matrix parent</th><th>Entry</th><th>Amount</th></tr></thead><tbody>{visualOrbit.length ? visualOrbit.map((item) => <tr key={`${item.cycle}-${item.position}-${item.activationId || item._id}`}><td>{item.cycle}</td><td>{item.position}</td><td>{item.ring || item.line}</td><td title={item.participant}>{short(item.participant)}</td><td title={item.structuralParent}>{short(item.structuralParent)}</td><td>{item.financial ? 'Payment-linked placement' : 'Structural placement'}</td><td>{formatToken(item.amount)} USDT</td></tr>) : <tr><td colSpan="7" className="fp-no-data">No indexed positions for this level and cycle.</td></tr>}</tbody></table></div></section>}
 
-          {tab === 'membership' && <FreedomNftMembership membership={membership} membershipVerified={membershipVerified} rewardCycleStatus={rewardCycleStatus} actionsReady={membershipActionsReady} balances={{ fgt: data?.chain?.fgt, fgtTotal: data?.chain?.fgtTotal, fgtLocked: data?.chain?.fgtLocked, fpt: data?.chain?.fpt, fptTotal: data?.chain?.fptTotal, fptLocked: data?.chain?.fptLocked }} readIssues={readIssues} formatToken={formatToken} nftForm={nftForm} setNftForm={setNftForm} unlockForm={unlockForm} setUnlockForm={setUnlockForm} busy={busy} submitMembership={submitMembership} unlockQualification={unlockQualification} restoreEligibility={restoreEligibility} />}
+          {tab === 'membership' && showNftBalances && <FreedomNftMembership membership={membership} membershipVerified={membershipVerified} rewardCycleStatus={rewardCycleStatus} actionsReady={membershipActionsReady} balances={{ fgt: data?.chain?.fgt, fgtTotal: data?.chain?.fgtTotal, fgtLocked: data?.chain?.fgtLocked, fpt: data?.chain?.fpt, fptTotal: data?.chain?.fptTotal, fptLocked: data?.chain?.fptLocked }} readIssues={readIssues} formatToken={formatToken} nftForm={nftForm} setNftForm={setNftForm} unlockForm={unlockForm} setUnlockForm={setUnlockForm} busy={busy} submitMembership={submitMembership} unlockQualification={unlockQualification} restoreEligibility={restoreEligibility} />}
 
           {tab === 'account' && <section className="fp-panel"><div className="fp-section-heading"><div><span className="fp-kicker">Shared FFN identity</span><h2>Freedom-Plus account</h2></div></div><div className="fp-account-grid"><article><span>Wallet</span><strong title={account}>{account || 'Not connected'}</strong><small>Shared across F-Freedom and Freedom-Plus</small></article><article><span>FFN ID</span><strong>{referralId || 'Not available'}</strong><small>No second Freedom-Plus referral ID</small></article><article><span>Permanent sponsor</span><strong>{sponsorCode || short(data?.chain?.sponsor || sponsor)}</strong><small title={data?.chain?.sponsor || sponsor}>{short(data?.chain?.sponsor || sponsor)}</small></article><article><span>Freedom-Plus number</span><strong>{data?.chain?.registered ? `#${data.chain.participantNumber}` : 'Not registered'}</strong><small>Internal record, not a referral identity</small></article></div><div className="fp-account-grid"><article><span>USDT available</span><strong>{data?.chain?.usdt || '0'}</strong><small>Wallet balance</small></article><article><span>FPT available</span><strong>{data?.chain?.fpt || '0'}</strong><small>First-activation utility token</small></article><article><span>FPTr available</span><strong>{data?.chain?.fptr || '0'}</strong><small>Recycle utility token</small></article><article><span>NFT status</span><strong>{NFT_TIERS.find((item) => item.tier === membership.tier)?.name || 'Not minted'}</strong><small>{membership.rewardEligible ? 'Reward eligible' : 'Not reward eligible'}</small></article></div></section>}
 

@@ -953,6 +953,23 @@
   overflow: visible;
 }
 
+.freedom-plus-activation-page .level-orbit-preview__stage {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .freedom-plus-activation-page .activation-level-info-cell:nth-last-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+
+  .freedom-plus-activation-page .activation-level-price-token {
+    white-space: nowrap;
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+}
+
 .level-orbit-preview__particles {
   display: none;
 }
@@ -4109,6 +4126,10 @@ body.light-theme .activation-overlay {
   background:
     linear-gradient(135deg, rgba(29, 233, 182, 0.08), rgba(77, 163, 255, 0.05)),
     rgba(255, 255, 255, 0.035);
+}
+
+@media (max-width: 380px) {
+  .freedom-plus-activation-shell .activation-level-info-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 [data-theme='light'] .referrer-input.has-referrer {

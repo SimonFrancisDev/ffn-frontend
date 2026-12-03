@@ -11,6 +11,8 @@ import { InlineAlert, Skeleton } from '../../components/ui'
 import { TransactionStatus, useToast } from '../../components/feedback'
 import { buildIdentityRouteState, resolveIdentity } from '../../utils/identityResolver'
 import { getApiUrl } from '../../Services/apiConfig'
+import { buildOrbitMembers } from '../../utils/orbitMembers'
+import OrbitParticipantDetails, { CopyableOrbitValue, OrbitIdentityTrigger } from '../../components/orbits/OrbitParticipantDetails'
 import {
   fetchOrbitLevelsApi,
   fetchOrbitLevelSnapshotApi,
@@ -2426,12 +2428,18 @@ const OrbitsPage = () => {
   const activeLevelData = orbitData[activeLevelNumber] || null
   const activeCycleSelection = selectedCycleByLevel[activeLevelNumber] || 'current'
   const activeLevelReceipts = receiptBucketsByLevel[activeLevelNumber] || []
-  const activeDownlines = downlineData[activeLevelNumber] || []
-  const activeSpillovers = spilloverData[activeLevelNumber] || []
+  const activeMembers = buildOrbitMembers({
+    owner: viewAddress,
+    currentPositions: activeLevelData?.positions || [],
+    cycle: activeCycleSelection,
+    history: cycleHistoryData[activeLevelNumber] || {},
+  })
+  const activeDownlines = activeMembers.downlines
+  const activeSpillovers = activeMembers.others
   const activeLineCounts = linePaymentCountsByLevel[activeLevelNumber] || activeLevelData?.linePaymentCounts || {}
 
   const activeLevelPrice = levelConfig[activeLevelNumber]?.price || 0
-  const activeFilledPositions = activeLevelData?.positions?.filter((p) => p?.occupant).length || 0
+  const activeFilledPositions = activeMembers.positions.length
   const activeTotalPositions = orbitTypeConfig[activeOrbitType]?.positions || 0
   const activeAutoUpgradeLocked =
     activeLevelData?.currentEscrowLocked ||
@@ -2810,20 +2818,20 @@ const OrbitsPage = () => {
             </div>
           </div>
 
-          <div className="ffn-orbit-cockpit__list">
-            {[...activeDownlines, ...activeSpillovers].slice(0, 8).map((item, index) => {
+          <div className="ffn-orbit-cockpit__list ffn-orbit-cockpit__list--members" tabIndex={0} role="region" aria-label={orbitsT('cockpit.tabs.members', 'Members')}>
+            {activeMembers.positions.map((item, index) => {
               const address = item?.occupant || item?.user || ''
               const key = address?.toLowerCase?.() || `${index}`
               return (
                 <div key={`${key}-${index}`} className="ffn-orbit-cockpit__list-item">
-                  <strong><ParticipantIdentity address={address} /></strong>
+                  <strong><OrbitParticipantDetails address={address} referralId={resolvedMemberIds[address.toLowerCase()]} onOpen={() => openParticipantAccount(address)} /></strong>
                   <span>{orbitsT('cockpit.members.position', 'Position {{position}}', { position: item?.number || item?.position || '-' })}</span>
                 </div>
               )
             })}
           </div>
 
-          {!activeDownlines.length && !activeSpillovers.length && (
+          {!activeMembers.positions.length && (
             <div className="ffn-orbit-cockpit__empty">
               {orbitsT('cockpit.members.empty', 'No member movement is visible for this level yet.')}
             </div>
@@ -2859,16 +2867,7 @@ const OrbitsPage = () => {
         </div>
 
         {holderAddress ? (
-          <>
-            <div className="modal-detail">
-              <span className="modal-label">{orbitsT('modal.positionHolderId', 'Position Holder ID')}</span>
-              <span><ParticipantIdentity address={holderAddress} /></span>
-            </div>
-            <div className="modal-detail">
-              <span className="modal-label">{orbitsT('modal.positionHolderWallet', 'Position Holder Wallet')}</span>
-              <span title={holderAddress}>{shortAddress(holderAddress)}</span>
-            </div>
-          </>
+          <OrbitParticipantDetails address={holderAddress} referralId={resolvedMemberIds[holderAddress.toLowerCase()]} onOpen={() => openParticipantAccount(holderAddress)} />
         ) : (
           <div className="modal-detail">
             <span className="modal-label">{orbitsT('modal.status', 'Status')}</span>
@@ -2887,7 +2886,7 @@ const OrbitsPage = () => {
                 {row.address && (
                   <div className="modal-detail">
                     <span className="modal-label">{orbitsT('modal.wallet', 'Wallet')}</span>
-                    <span title={row.address}>{shortAddress(row.address)}</span>
+                    <CopyableOrbitValue value={row.address} label={orbitsT('modal.wallet', 'Wallet')} />
                   </div>
                 )}
                 <div className="modal-beneficiary-row__amounts">
@@ -3544,8 +3543,8 @@ const OrbitsPage = () => {
                                     : null
 
                                   return (
+                                    <OrbitIdentityTrigger key={pos.number} address={pos.occupant} referralId={resolvedMemberIds[pos.occupant?.toLowerCase()]} position={pos.number}>
                                     <div
-                                      key={pos.number}
                                       className={planetClass}
                                       data-orbit-state={semanticState}
                                       data-line={lineNum}
@@ -3589,6 +3588,7 @@ const OrbitsPage = () => {
                                         )}
                                       </div>
                                     </div>
+                                    </OrbitIdentityTrigger>
                                   )
                                 }))}
 

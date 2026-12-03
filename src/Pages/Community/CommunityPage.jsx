@@ -6,7 +6,7 @@ import { useWallet } from '../../hooks/useWallet'
 import { useSpace } from '../../context/SpaceContext'
 import { getApiUrl } from '../../Services/apiConfig'
 import { getProfileReadAuthIfLocked } from '../../Services/profilePrivacyApi'
-import { resolveIdentity } from '../../utils/identityResolver'
+import { buildIdentityRouteState, resolveIdentity } from '../../utils/identityResolver'
 import { Modal } from '../../components/overlay'
 import { useToast } from '../../components/feedback'
 import OfficialVideoSection from '../../components/community/OfficialVideoSection'
@@ -642,12 +642,15 @@ const CommunityPage = ({ onNavigate }) => {
       return
     }
 
+    profileLookupAbortRef.current?.abort()
+    const controller = new AbortController()
+    profileLookupAbortRef.current = controller
+    setProfileError('')
+    setProfileLoading(true)
+
     try {
-      profileLookupAbortRef.current?.abort()
-      const controller = new AbortController()
-      profileLookupAbortRef.current = controller
-      setProfileLoading(true)
       const identity = await resolveIdentity(nextValue, { signal: controller.signal })
+      if (controller.signal.aborted || profileLookupAbortRef.current !== controller) return
       if (!identity.ok || !identity.walletAddress) {
         const message = identity.message || communityT('profile.errors.invalid', 'Enter a valid wallet address or Referral ID.')
         setProfileError(message)
@@ -656,19 +659,19 @@ const CommunityPage = ({ onNavigate }) => {
       }
 
       setProfileError('')
-      switchToVisitor?.(identity.walletAddress)
+      switchToVisitor(identity.walletAddress)
       setProfileInput('')
       setProfileModalOpen(false)
-      toast.success(communityT('profile.loadedToast', 'Community profile loaded.'), { dedupeKey: 'community-profile-loaded' })
+      navigate('/account', { state: buildIdentityRouteState(identity) })
     } catch (error) {
-      if (error?.name === 'AbortError') return
+      if (controller.signal.aborted || profileLookupAbortRef.current !== controller || error?.name === 'AbortError') return
       const message = error?.message || communityT('profile.errors.invalid', 'Enter a valid wallet address, FFN ID, or referral link.')
       setProfileError(message)
       toast.danger(message, { dedupeKey: 'community-profile-resolve-failed' })
     } finally {
-      setProfileLoading(false)
+      if (profileLookupAbortRef.current === controller) setProfileLoading(false)
     }
-  }, [profileInput, switchToVisitor, communityT, toast])
+  }, [profileInput, switchToVisitor, navigate, communityT, toast])
 
   const handleLeaderboardProfile = useCallback((walletAddress) => {
     if (!walletAddress) return

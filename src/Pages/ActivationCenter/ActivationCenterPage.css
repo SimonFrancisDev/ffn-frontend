@@ -18,10 +18,18 @@
 
 .activation-hero {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(18px, 2.4vw, 30px);
   align-items: stretch;
   padding-top: clamp(8px, 1vw, 14px);
+  overflow-wrap: anywhere;
+}
+
+.activation-hero > *,
+.activation-hero__content > *,
+.activation-hero__visual > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .activation-hero__content {
@@ -58,7 +66,7 @@
   width: fit-content;
   max-width: 100%;
   min-height: 40px;
-  padding: 0 14px;
+  padding: 8px 14px;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -112,7 +120,10 @@
 
 .activation-hero__chip {
   min-height: 38px;
-  padding: 0 15px;
+  padding: 6px 15px;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
@@ -172,6 +183,7 @@
 
 .activation-hero__visual-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -195,6 +207,7 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--text-primary);
+  max-width: 100%;
 }
 
 .activation-hero__visual-box,
@@ -226,6 +239,32 @@
   border-radius: 22px;
   border: 1px solid var(--border-soft);
   background: rgba(255, 255, 255, 0.03);
+}
+
+/* Populated tracks must not set the minimum width of either activation header. */
+.activation-hero .level-progress {
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(64px, 100%), 1fr));
+  gap: 12px 0;
+  padding-inline: 0;
+}
+
+.activation-hero .level-progress__item {
+  min-width: 0;
+}
+
+.activation-hero .level-progress__item::before {
+  display: none;
+}
+
+.activation-page > .activation-notices__item > div,
+.activation-page > .activation-inline-notice > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.activation-page > .activation-inline-notice > svg {
+  flex-shrink: 0;
 }
 
 .line-chart {
@@ -2037,7 +2076,8 @@
 
   .activation-hero__title {
     max-width: 12ch;
-    font-size: clamp(1.8rem, 8vw, 2.8rem);
+    font-size: 2rem;
+    letter-spacing: 0;
   }
 
   .activation-hero__chips {
@@ -3718,6 +3758,8 @@ body.light-theme .activation-overlay {
   position: relative;
   overflow: hidden;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 14px;
   padding: clamp(16px, 2vw, 22px);
   border-radius: 24px;
@@ -3748,6 +3790,10 @@ body.light-theme .activation-overlay {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+}
+
+.activation-referral-card__header > div {
   min-width: 0;
 }
 
@@ -3828,6 +3874,9 @@ body.light-theme .activation-overlay {
   position: relative;
   z-index: 1;
   min-height: 48px;
+  width: 100%;
+  padding: 10px 12px;
+  white-space: normal;
   border-radius: 16px;
   display: inline-flex;
   align-items: center;

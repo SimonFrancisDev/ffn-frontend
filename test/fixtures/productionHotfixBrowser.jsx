@@ -38,7 +38,8 @@ function Fixture() {
       account={wallet(1)} isConnected={state !== 'disconnected'} connect={noop}
       data={state === 'unavailable' || state === 'loading' ? null : { chain: { registered: false, usdtRaw: 100000000000n } }}
       loading={state === 'loading'} networkReady={state !== 'wrong-network'} networkName="Polygon Mainnet"
-      levels={FREEDOM_PLUS_LEVELS} activeLevels={new Set()} progressionData={[]} activationSummary={{ orbitSummaries: [] }}
+      levels={FREEDOM_PLUS_LEVELS} activeLevels={new Set()}
+      progressionData={FREEDOM_PLUS_LEVELS.map(({ level }) => ({ level, activated: false }))} activationSummary={{ orbitSummaries: [] }}
       nextLevel={1} sponsor={wallet(2)} sponsorCode="FFN-TEST02" referralId="FFN-TEST01" busy=""
       gateway={{ registered: true, levelOneActive: true }} onRegister={noop} onActivate={noop} onViewOrbit={noop}
       selectedLevel={1} setSelectedLevel={noop} cycle="" setCycle={noop} loadOrbit={noop} visualOrbit={[]}

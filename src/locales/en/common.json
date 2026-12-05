@@ -2701,6 +2701,7 @@
   "activationCenterPage.levels.preview.toggleRules": "Show orbit payout distribution",
   "activationCenterPage.levels.preview.infoButton": "Orbit info",
   "activationCenterPage.errors.walletConnectionRequired": "Connect your wallet to continue.",
+  "activationCenterPage.errors.balanceUnavailable": "Unable to verify your USDT balance. Please retry.",
   "activationCenterPage.toast.approvalSubmitted": "USDT approval submitted.",
   "activationCenterPage.toast.approvalConfirmed": "USDT approval confirmed.",
   "activationCenterPage.toast.registrationPreparing": "Preparing registration transaction.",

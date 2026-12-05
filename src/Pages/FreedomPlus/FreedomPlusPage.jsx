@@ -211,11 +211,13 @@ function WalletProgramPage({ initialTab = 'overview' }) {
       const indexedLevels = new Map((apiData?.levels || []).map((item) => [Number(item.level), item]))
       let registrationVerified = Boolean(apiData?.participant)
       let chainRegistration = Boolean(apiData?.participant?.registered)
+      let confirmedRegistration = null
       const chainLevels = new Map()
-      if (forceChain || !apiData?.participant || (apiData?.levels || []).length === 0) {
+      if (forceChain || tab === 'levels' || !apiData?.participant || (apiData?.levels || []).length === 0) {
         const registeredOnChain = await contracts.registration.isRegistered(account).catch(() => null)
         if (registeredOnChain != null) {
           chainRegistration = Boolean(registeredOnChain)
+          confirmedRegistration = chainRegistration
           registrationVerified = true
         }
         if (chainRegistration) {
@@ -248,13 +250,13 @@ function WalletProgramPage({ initialTab = 'overview' }) {
       ])
       setData((current) => ({
         ...(apiData || current || {}),
-        levels: participantRead.ok ? levels : levels.map((item) => ({
+        levels: levels.map((item) => ({
           ...item,
-          active: chainLevels.has(item.level) ? chainLevels.get(item.level)
-            : current?.levels?.find((level) => Number(level.level) === item.level)?.active ?? item.active,
+          active: confirmedRegistration === false ? false : chainLevels.has(item.level) ? chainLevels.get(item.level)
+            : Boolean(item.active || current?.levels?.find((level) => Number(level.level) === item.level)?.active),
         })),
         chain: {
-          registered: chainRegistration || (!participantRead.ok && Boolean(current?.chain?.registered)),
+          registered: confirmedRegistration ?? (chainRegistration || Boolean(current?.chain?.registered)),
           participantNumber: String(apiData?.participant?.participantNumber || 0),
           sponsor: apiData?.participant?.sponsor || ZERO,
           usdt: retainedRead(usdt, current?.chain?.usdt, formatToken),

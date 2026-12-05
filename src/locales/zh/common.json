@@ -2646,6 +2646,7 @@
   "activationCenterPage.levels.preview.toggleRules": "显示轨道收益分配",
   "activationCenterPage.levels.preview.infoButton": "轨道信息",
   "activationCenterPage.errors.walletConnectionRequired": "请连接钱包以继续。",
+  "activationCenterPage.errors.balanceUnavailable": "暂时无法验证您的 USDT 余额，请重试。",
   "activationCenterPage.toast.approvalSubmitted": "USDT 授权已提交。",
   "activationCenterPage.toast.approvalConfirmed": "USDT 授权已确认。",
   "activationCenterPage.toast.registrationPreparing": "正在准备注册交易。",

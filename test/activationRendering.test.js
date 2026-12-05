@@ -69,10 +69,15 @@ test('F-Freedom gateway completion enables a single Level 1 Activate action with
   assert.doesNotMatch(html, /Review Registration|Register &amp; Activate|How confirmation works|type="checkbox"/)
 })
 
-test('wrong network, an in-flight operation or refresh disables activation', () => {
-  for (const props of [{ networkReady: false }, { busy: 'register' }, { loading: true }]) {
+test('wrong network or an in-flight operation disables activation', () => {
+  for (const props of [{ networkReady: false }, { busy: 'register' }]) {
     assert.ok(activateButtons(render(props)).every((b) => b.includes('disabled')))
   }
+})
+
+test('background refresh preserves the ready action; initial loading has no activation actions', () => {
+  assert.doesNotMatch(activateButtons(render({ loading: true }))[0], /disabled/)
+  assert.equal(activateButtons(render({ loading: true, data: null })).length, 0)
 })
 
 test('an incomplete F-Freedom gateway does not enable Level 1', () => {

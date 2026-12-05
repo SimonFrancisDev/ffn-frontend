@@ -1,5 +1,5 @@
 import './ActivationCenterPage.css'
-import { useEffect, useState, useCallback, useMemo } from 'react'
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useLocation, useParams } from 'react-router-dom'
 import { useWallet } from '../../hooks/useWallet'
@@ -11,6 +11,7 @@ import { normalizeError } from '../../utils/errorMap'
 import { buildTxOptions } from '../../utils/txOptions'
 import { lockBodyScroll } from '../../utils/bodyScrollLock'
 import { copyText } from '../../utils/clipboard'
+import { createRequestGate } from '../../utils/walletReads'
 import { CHAIN_ID, NETWORK_CONFIG } from '../../constants/addresses'
 import { ethers } from 'ethers'
 // import { fetchAddressReceiptsApi } from '../../Services/orbitsApi'
@@ -624,6 +625,8 @@ const ActivationCenterPage = () => {
   const [visibleEligibilityCount, setVisibleEligibilityCount] = useState(0)
   const [isEligibilityAnimating, setIsEligibilityAnimating] = useState(false)
   const [pendingActivationLevel, setPendingActivationLevel] = useState(null)
+  const activationInFlight = useRef(false)
+  const activationGate = useRef(createRequestGate())
   const [isNextActionModalOpen, setIsNextActionModalOpen] = useState(false)
   const [openLevelDetails, setOpenLevelDetails] = useState({})
   const [isRegistrationModalOpen, setIsRegistrationModalOpen] = useState(false)
@@ -665,6 +668,12 @@ const ActivationCenterPage = () => {
   }, [viewer, account])
 
   const canWriteHere = isOwnSpace && canTransact && isViewerConnectedWallet
+
+  useEffect(() => {
+    activationGate.current.cancel()
+    setIsEligibilityModalOpen(false)
+    return () => activationGate.current.cancel()
+  }, [account, viewer, canWriteHere, networkWarning])
 
   // ==================== SIMPLE REFERRAL HELPERS ====================
   const fetchMyReferralCode = useCallback(async () => {
@@ -1782,11 +1791,26 @@ const ActivationCenterPage = () => {
     }
   }
 
+  const readActivationBalance = async () => {
+    let timer
+    try {
+      return await Promise.race([
+        contracts.usdt.balanceOf(account),
+        new Promise((_, reject) => {
+          timer = window.setTimeout(() => reject(new Error(activationT('errors.balanceUnavailable', 'Unable to verify your USDT balance. Please retry.'))), 20000)
+        }),
+      ])
+    } finally {
+      window.clearTimeout(timer)
+    }
+  }
+
   const buildEligibilityChecks = useCallback(
-    (level) => {
+    (level, balance) => {
       const price = parseFloat(levelPrices[level] || '0')
       const isFounderRepFree = isFounderRepFreeLevel(level)
       const totalRequired = isFounderRepFree ? 0 : price
+      const balanceSufficient = isFounderRepFree || (typeof balance === 'bigint' && balance >= ethers.parseUnits(String(totalRequired), 6))
 
       return [
         {
@@ -1834,11 +1858,11 @@ const ActivationCenterPage = () => {
           label: isFounderRepFree
             ? activationT('eligibility.balance.founderRepFreeLabel', 'Founder representative free activation')
             : activationT('eligibility.balance.label', '{{amount}} USDT available', { amount: totalRequired }),
-          passed: isFounderRepFree || parseFloat(usdtBalance) >= totalRequired,
+          passed: balanceSufficient,
           hint:
             isFounderRepFree
               ? activationT('eligibility.balance.founderRepFreeHint', 'This founder representative level does not require USDT.')
-              : parseFloat(usdtBalance) >= totalRequired
+              : balanceSufficient
               ? activationT('eligibility.balance.sufficient', 'Wallet balance is sufficient.')
               : level === 1 && !isRegistered
                 ? activationT('eligibility.balance.needRegistration', 'You need {{amount}} USDT for registration and Level 1 activation.', { amount: totalRequired })
@@ -1846,7 +1870,7 @@ const ActivationCenterPage = () => {
         },
       ]
     },
-    [activationT, isConnected, networkWarning, isRegistered, canActivateLevel, usdtBalance, isFounderRepFreeLevel]
+    [activationT, isConnected, networkWarning, isRegistered, canActivateLevel, isFounderRepFreeLevel]
   )
 
   const executeLevelActivation = async (level) => {
@@ -1884,10 +1908,10 @@ const ActivationCenterPage = () => {
     try {
       const price = parseFloat(levelPrices[level])
       const isFounderRepFree = isFounderRepFreeLevel(level)
-      const balanceNum = parseFloat(usdtBalance)
+      const balance = isFounderRepFree ? 0n : await readActivationBalance()
 
-      if (!isFounderRepFree && balanceNum < price) {
-        throw new Error(activationT('errors.insufficientActivationBalance', 'Insufficient USDT balance. You have {{balance}} USDT but need {{amount}} USDT.', { balance: usdtBalance, amount: price }))
+      if (!isFounderRepFree && balance < ethers.parseUnits(String(price), 6)) {
+        throw new Error(activationT('errors.insufficientActivationBalance', 'Insufficient USDT balance. You have {{balance}} USDT but need {{amount}} USDT.', { balance: ethers.formatUnits(balance, 6), amount: price }))
       }
 
       if (!isFounderRepFree) {
@@ -1932,31 +1956,44 @@ const ActivationCenterPage = () => {
   }
 
   const handleApproveAndActivate = async (level) => {
-    const checksForLevel = buildEligibilityChecks(level)
-
+    if (activationInFlight.current || txStatus.loading || !ensureWritableSpace()) return
+    activationInFlight.current = true
+    const isCurrent = activationGate.current.begin()
     setPendingActivationLevel(level)
-    setEligibilityChecksForModal(checksForLevel)
+    setEligibilityChecksForModal([])
     setVisibleEligibilityCount(0)
     setIsEligibilityModalOpen(true)
     setIsEligibilityAnimating(true)
 
-    for (let index = 0; index < checksForLevel.length; index += 1) {
-      await new Promise((resolve) => window.setTimeout(resolve, 280))
-      setVisibleEligibilityCount(index + 1)
-    }
+    try {
+      // A cached display balance must not silently prevent a fresh eligibility check.
+      const isFree = isFounderRepFreeLevel(level)
+      const balance = isFree ? 0n : await readActivationBalance()
+      if (!isCurrent()) return
+      if (!isFree) setUsdtBalance(formatUsdt(balance).toString())
+      const checksForLevel = buildEligibilityChecks(level, balance)
+      setEligibilityChecksForModal(checksForLevel)
 
-    const allPassed = checksForLevel.every((item) => item.passed)
+      for (let index = 0; index < checksForLevel.length; index += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 280))
+        if (!isCurrent()) return
+        setVisibleEligibilityCount(index + 1)
+      }
+      if (!checksForLevel.every((item) => item.passed)) return
 
-    if (!allPassed) {
+      await new Promise((resolve) => window.setTimeout(resolve, 520))
+      if (!isCurrent()) return
+      setIsEligibilityModalOpen(false)
+      await executeLevelActivation(level)
+    } catch (error) {
+      if (isCurrent()) {
+        setIsEligibilityModalOpen(false)
+        toast.danger(normalizeError(error, activationT('errors.transactionFailed', 'Transaction failed')).message)
+      }
+    } finally {
+      activationInFlight.current = false
       setIsEligibilityAnimating(false)
-      return
     }
-
-    await new Promise((resolve) => window.setTimeout(resolve, 520))
-    setIsEligibilityModalOpen(false)
-    setIsEligibilityAnimating(false)
-
-    await executeLevelActivation(level)
   }
 
   const handleProceedToRegistration = () => {
@@ -2474,7 +2511,7 @@ const ActivationCenterPage = () => {
                         <button
                           className="activate-btn compact-action-btn"
                           onClick={() => handleApproveAndActivate(level)}
-                          disabled={!canWriteHere || txStatus.loading || !hasEnoughBalance || networkWarning}
+                          disabled={!canWriteHere || txStatus.loading || isEligibilityAnimating || networkWarning}
                         >
                           {txStatus.loading
                             ? activationT('states.processing', 'Processing...')
@@ -2929,10 +2966,8 @@ const ActivationCenterPage = () => {
                         handleApproveAndActivate(nextLevel)
                       }}
                       disabled={
-                        txStatus.loading ||
+                        txStatus.loading || isEligibilityAnimating ||
                         !canActivateLevel(nextLevel) ||
-                        (!isFounderRepFreeLevel(nextLevel) && parseFloat(usdtBalance) <
-                          parseFloat(nextLevel === 1 && !isRegistered ? '10' : levelPrices[nextLevel])) ||
                         networkWarning
                       }
                     >
@@ -2986,6 +3021,9 @@ const ActivationCenterPage = () => {
                 </p>
 
                 <div className="activation-check-modal__list">
+                  {isEligibilityAnimating && eligibilityChecksForModal.length === 0 && (
+                    <p role="status"><FaSyncAlt className="spin" /> {activationT('states.processing', 'Processing...')}</p>
+                  )}
                   {eligibilityChecksForModal.map((item, index) => {
                     const isVisible = index < visibleEligibilityCount
                     return (
@@ -3203,7 +3241,7 @@ const ActivationCenterPage = () => {
                     type="button"
                     className="activation-modal__button activation-modal__button--primary"
                     onClick={handleRegisterFromModal}
-                    disabled={txStatus.loading || referrerResolveLoading || (!isFounderRepFreeLevel(1) && parseFloat(usdtBalance) < 10) || networkWarning}
+                    disabled={txStatus.loading || referrerResolveLoading || networkWarning}
                   >
                     {txStatus.loading || referrerResolveLoading
                       ? activationT('registration.preparing', 'Preparing registration...')

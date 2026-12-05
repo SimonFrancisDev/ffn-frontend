@@ -13,6 +13,7 @@ import OfficialVideoSection from '../../components/community/OfficialVideoSectio
 import { ParticipantGrowthChart } from '../../components/charts/InstitutionalCharts'
 import AnimatedMetricValue from '../../components/metrics/AnimatedMetricValue'
 import NftPoolSummary from '../../components/metrics/NftPoolSummary'
+import PlatformFinancialValue from '../../components/metrics/PlatformFinancialValue'
 import { fetchCommunitySummary } from '../../Services/communitySummary'
 import { ethers } from 'ethers'
 import {
@@ -1337,7 +1338,7 @@ const CommunityPage = ({ onNavigate }) => {
                 </div>
                 <span className="community-metrics__label muted-text">{communityT('metrics.totalGeneratedVolume', 'Total Generated Volume')}</span>
                 <strong className="community-metrics__value gradient-text-blue">
-                  <AnimatedMetricValue value={communityGlobalStats.totalGeneratedVolume} prefix="$" decimals={2} />
+                  <PlatformFinancialValue metric="totalGenerated" />
                 </strong>
               </div>
 
@@ -1384,7 +1385,7 @@ const CommunityPage = ({ onNavigate }) => {
                 </div>
                 <span className="community-metrics__label muted-text">{communityT('metrics.operationsBalance', 'Operations Total Accumulated')}</span>
                 <strong className="community-metrics__value gradient-text-blue">
-                  <AnimatedMetricValue value={opsBalance} prefix="$" decimals={2} />
+                  <PlatformFinancialValue metric="operationsAccumulated" />
                 </strong>
               </div>
             </>

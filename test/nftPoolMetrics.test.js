@@ -96,16 +96,17 @@ test('concurrent views share one request and cached payload until expiry', async
   assert.equal(states.length, length)
 })
 
-test('a failed refresh removes stale amounts and allows an explicit retry', async () => {
+test('a failed refresh preserves the last verified payload with an error status', async () => {
   let fail = false
   const store = createCommunitySummaryStore(async () => {
     if (fail) throw new Error('offline')
     return summary()
   })
   await store.load()
+  const last = store.getSnapshot()
   fail = true
   await assert.rejects(store.load({ force: true }), /offline/)
-  assert.deepEqual(store.getSnapshot(), { status: 'error', payload: null, updatedAt: null })
+  assert.deepEqual(store.getSnapshot(), { ...last, status: 'error' })
   fail = false
   await store.load()
   assert.equal(store.getSnapshot().status, 'ready')

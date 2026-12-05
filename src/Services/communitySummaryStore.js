@@ -1,8 +1,12 @@
-// One public snapshot across program views; requests are coalesced, never polled.
-export function createCommunitySummaryStore(fetchSummary, { now = Date.now, ttlMs = 15000 } = {}) {
+// One shared API refresh loop while observed and visible; never starts an RPC provider.
+export function createCommunitySummaryStore(fetchSummary, { now = Date.now, ttlMs = 15000, browser = globalThis.window, document = globalThis.document } = {}) {
   let snapshot = { status: 'idle', payload: null, updatedAt: null }
   let inflight = null
   const listeners = new Set()
+  let timer = null
+  const refreshVisible = () => {
+    if (!document?.hidden) load().catch(() => {})
+  }
   const publish = (next) => {
     snapshot = next
     listeners.forEach(listener => listener())
@@ -17,7 +21,7 @@ export function createCommunitySummaryStore(fetchSummary, { now = Date.now, ttlM
       publish({ status: 'ready', payload, updatedAt: now() })
       return payload
     }).catch(error => {
-      publish({ status: 'error', payload: null, updatedAt: null })
+      publish({ ...snapshot, status: 'error' })
       throw error
     }).finally(() => { inflight = null })
     publish({ ...snapshot, status: 'loading' })
@@ -28,7 +32,20 @@ export function createCommunitySummaryStore(fetchSummary, { now = Date.now, ttlM
     getSnapshot: () => snapshot,
     subscribe: (listener) => {
       listeners.add(listener)
-      return () => listeners.delete(listener)
+      if (listeners.size === 1 && browser && document) {
+        timer = browser.setInterval(refreshVisible, 30000)
+        browser.addEventListener('focus', refreshVisible)
+        document.addEventListener('visibilitychange', refreshVisible)
+      }
+      return () => {
+        listeners.delete(listener)
+        if (listeners.size === 0 && browser && document) {
+          browser.clearInterval(timer)
+          timer = null
+          browser.removeEventListener('focus', refreshVisible)
+          document.removeEventListener('visibilitychange', refreshVisible)
+        }
+      }
     },
   }
 }

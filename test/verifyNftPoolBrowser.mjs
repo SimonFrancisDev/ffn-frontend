@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { createServer } from 'node:http'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,6 +11,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || process.argv[2] ||
 process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = '1'
 const output = path.resolve(root, '../_ui-verification/nft-pool')
 await mkdir(output, { recursive: true })
+console.log('Building isolated accounting browser fixture')
 const bundle = await build({
   entryPoints: [path.join(root, 'test/fixtures/nftPoolBrowser.jsx')], bundle: true, write: false,
   outfile: 'pool.js', jsx: 'automatic',
@@ -27,19 +27,17 @@ const bundle = await build({
 })
 const js = bundle.outputFiles.find(file => file.path.endsWith('.js')).contents
 const css = bundle.outputFiles.find(file => file.path.endsWith('.css')).contents
-const server = createServer((request, response) => {
-  const url = new URL(request.url, 'http://localhost')
-  if (url.pathname === '/pool.js') { response.setHeader('Content-Type', 'text/javascript'); response.end(js); return }
-  if (url.pathname === '/pool.css') { response.setHeader('Content-Type', 'text/css'); response.end(css); return }
-  if (url.pathname !== '/') { response.writeHead(404); response.end(); return }
-  response.setHeader('Content-Type', 'text/html')
-  response.end('<!doctype html><html data-theme="dark"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/pool.css"></head><body><div id="root"></div><script src="/pool.js"></script></body></html>')
-})
-await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-const browser = await chromium.launch({ headless: true })
+console.log('Fixture compiled')
+const html = '<!doctype html><html data-theme="dark"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/pool.css"></head><body><div id="root"></div><script src="/pool.js"></script></body></html>'
+const executablePath = process.env.PLAYWRIGHT_EXECUTABLE || process.argv[4]
+console.log('Launching isolated headless browser')
+const browser = await chromium.launch({ headless: true, executablePath,
+  channel: executablePath ? undefined : process.env.PLAYWRIGHT_CHANNEL || process.argv[3] || undefined })
 const errors = []
+console.log('Browser launched')
 try {
   for (const [width, height] of [[1440, 1000], [390, 844], [320, 740]]) {
+    console.log(`Checking ${width}x${height}`)
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' })
     page.on('pageerror', error => errors.push(error.message))
     let requests = 0
@@ -47,26 +45,45 @@ try {
     await page.route('**/*', route => {
       const url = new URL(route.request().url())
       if (url.hostname !== '127.0.0.1') return route.abort()
-      if (url.pathname !== '/api/community/summary') return route.continue()
+      if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: html })
+      if (url.pathname === '/pool.js') return route.fulfill({ contentType: 'text/javascript', body: Buffer.from(js) })
+      if (url.pathname === '/pool.css') return route.fulfill({ contentType: 'text/css', body: Buffer.from(css) })
+      if (url.pathname !== '/api/community/summary') return route.fulfill({ status: 404, body: '' })
       requests++
       if (mode === 'error') return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Fixture unavailable' }) })
-      return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, data: { public: { nftRewardPool: {
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, data: { public: {
+        totalGeneratedVolume: mode === 'deposit' ? '65000.00' : '64168.00', systemChargeTotal: mode === 'deposit' ? '6500.00' : '6416.80',
+        devOperations: { totalInflow: '1283.36', totalUtilized: '1109.00', currentBalance: mode === 'unverified' ? null : '174.36', balanceVerified: mode !== 'unverified' },
+        nftRewardPool: {
         totalInflow: mode === 'zero' ? '0.00' : '5133.44',
         currentBalance: mode === 'unverified' ? null : mode === 'zero' ? '0.00' : mode === 'deposit' ? '2721.52' : '2621.52',
         totalDistributed: '2511.92', balanceVerified: mode !== 'unverified',
       } } } }) })
     })
-    await page.goto(`http://127.0.0.1:${server.address().port}`, { waitUntil: 'domcontentloaded', timeout: 120000 })
+    await page.goto('http://127.0.0.1:4176/', { waitUntil: 'domcontentloaded', timeout: 120000 })
+    await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }' })
     await page.waitForFunction(() => document.querySelectorAll('.nft-pool-summary[aria-busy="false"]').length === 7, null, { timeout: 120000 })
     assert.equal(requests, 1, 'all views must share one HTTP request')
+    for (const [metric, label] of Object.entries({ totalGenerated: '$64,168.00', systemCharge: '$6,416.80',
+      operationsAccumulated: '$1,283.36', operationsDisbursed: '$1,109.00', operationsCurrent: '$174.36' })) {
+      const values = page.locator(`[data-platform-metric="${metric}"] > span[aria-label]`)
+      assert.equal(await values.count(), 3)
+      assert.deepEqual(await values.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))), [label, label, label])
+      for (let i = 0; i < 3; i++) {
+        const value = values.nth(i)
+        await value.evaluate(node => node.scrollIntoView({ behavior: 'instant', block: 'center' }))
+        await page.waitForFunction(node => node.textContent === node.getAttribute('aria-label'), await value.elementHandle())
+      }
+    }
     const panels = page.locator('.nft-pool-summary')
     for (let i = 0; i < 7; i++) {
       const panel = panels.nth(i)
-      await panel.scrollIntoViewIfNeeded()
+      await panel.evaluate(node => node.scrollIntoView({ behavior: 'instant', block: 'center' }))
       assert.equal(await panel.getByText('Total NFT accumulated (all time)', { exact: true }).count(), 1)
       assert.equal(await panel.getByText('Current NFT pool balance', { exact: true }).count(), 1)
       assert.equal(await panel.locator('[data-pool-metric="accumulated"] dd > span').getAttribute('aria-label'), '$5,133.44')
       assert.equal(await panel.locator('[data-pool-metric="current"] dd > span').getAttribute('aria-label'), '$2,621.52')
+      await page.waitForFunction(panel => panel.querySelector('[data-pool-metric="current"] dd').textContent === '$2,621.52', await panel.elementHandle())
     }
     await page.waitForFunction(() => [...document.querySelectorAll('[data-pool-metric="current"] dd')].every(node => node.textContent === '$2,621.52'))
     await page.evaluate(() => window.scrollTo(0, 0))
@@ -94,15 +111,26 @@ try {
     }
     for (const scenario of ['unverified', 'error', 'zero', 'deposit']) {
       mode = scenario
+      const previousRequests = requests
       await page.getByRole('button', { name: 'Refresh NFT pool' }).first().click()
       await page.waitForFunction(() => document.querySelectorAll('.nft-pool-summary[aria-busy="false"]').length === 7)
-      for (let i = 0; i < 7; i++) {
-        const current = panels.nth(i).locator('[data-pool-metric="current"] dd')
-        if (scenario === 'unverified' || scenario === 'error') assert.equal(await current.textContent(), 'Unavailable')
-        else assert.equal(await current.locator('span[aria-label]').getAttribute('aria-label'), scenario === 'zero' ? '$0.00' : '$2,721.52')
+      assert.ok(requests >= previousRequests + 1, 'explicit refresh must request a new snapshot')
+      // A legitimate background refresh may begin during the assertions on slow hosts.
+      await page.waitForFunction(expected => [...document.querySelectorAll('.nft-pool-summary')].every(panel => {
+        if (panel.getAttribute('aria-busy') !== 'false') return false
+        const value = panel.querySelector('[data-pool-metric="current"] dd')
+        return expected === 'Unavailable' ? value.textContent === expected
+          : value.querySelector('span[aria-label]')?.getAttribute('aria-label') === expected
+      }), scenario === 'unverified' || scenario === 'error' ? 'Unavailable' : scenario === 'zero' ? '$0.00' : '$2,721.52')
+      if (scenario === 'error') {
+        assert.equal(await page.locator('[data-platform-metric="totalGenerated"] [role="status"]').count(), 3)
+        assert.equal(await page.locator('[data-platform-metric="totalGenerated"] [aria-label="$64,168.00"]').count(), 3)
+      }
+      if (scenario === 'deposit') {
+        assert.equal(await page.locator('[data-platform-metric="totalGenerated"] [aria-label="$65,000.00"]').count(), 3)
+        assert.equal(await page.locator('[data-platform-metric="systemCharge"] [aria-label="$6,500.00"]').count(), 3)
       }
     }
-    assert.equal(requests, 5, 'one request per explicit refresh, no per-component requests')
     await page.close()
     console.log(`PASS ${width}x${height}: seven shared displays, two themes, layout, verified zero, unavailable balance, failure recovery, deduped refresh`)
   }
@@ -110,5 +138,4 @@ try {
   console.log(`Screenshots: ${output}`)
 } finally {
   await browser.close()
-  await new Promise(resolve => server.close(resolve))
 }

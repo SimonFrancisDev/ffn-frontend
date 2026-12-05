@@ -9,6 +9,7 @@ import { useSpace } from '../../context/SpaceContext'
 import { ParticipantGrowthChart } from '../../components/charts/InstitutionalCharts'
 import AnimatedMetricValue from '../../components/metrics/AnimatedMetricValue'
 import NftPoolSummary from '../../components/metrics/NftPoolSummary'
+import PlatformFinancialValue from '../../components/metrics/PlatformFinancialValue'
 import { fetchCommunitySummary as fetchSharedCommunitySummary } from '../../Services/communitySummary'
 import { FREEDOM_PLUS_ADDRESSES, freedomPlusApi } from '../../Services/freedomPlus'
 import { CONTRACT_ADDRESSES, NETWORK_CONFIG } from '../../constants/addresses'
@@ -727,7 +728,7 @@ const DashboardView = ({ program }) => {
       totalReceipts: Number(totals.paymentComponents || 0),
       totalWalletCreditedPayouts: String(walletCredited),
       walletCreditedLiquid: String(walletCredited),
-      totalGeneratedVolume: String(walletCredited + systemCharges),
+      totalGeneratedVolume: totals.generatedGrossRaw == null ? null : String(toUnits(totals.generatedGrossRaw)),
       totalProtocolDistributedValue: String(walletCredited + systemCharges),
       currentEscrowLocked: '0.00',
       nftPoolAllocated: String(nftInflow),
@@ -750,7 +751,7 @@ const DashboardView = ({ program }) => {
     setIndexedTreasury((prev) => ({
       ...prev,
       totalWalletCreditedPayouts: String(walletCredited),
-      totalGeneratedVolume: String(walletCredited + systemCharges),
+      totalGeneratedVolume: totals.generatedGrossRaw == null ? null : String(toUnits(totals.generatedGrossRaw)),
       totalProtocolDistributedValue: String(walletCredited + systemCharges),
       currentEscrowLocked: '0.00',
       nftPool: String(Math.max(0, nftInflow - nftDistributed)),
@@ -1114,7 +1115,7 @@ const DashboardView = ({ program }) => {
                 <PiggyBank size={12} /> {isFreedomPlus ? 'System Charges' : dashboardT('overview.currentEscrow', 'Current Escrow')}
               </span>
               <strong className="dashboard-hero__mini-value">
-                <AnimatedMetricValue value={isFreedomPlus ? communityStats.systemChargeTotal : indexedTreasury.currentEscrowLocked} prefix="$" decimals={2} />
+                {isFreedomPlus ? <PlatformFinancialValue metric="systemCharge" /> : <AnimatedMetricValue value={indexedTreasury.currentEscrowLocked} prefix="$" decimals={2} />}
               </strong>
             </div>
           </div>
@@ -1188,16 +1189,16 @@ const DashboardView = ({ program }) => {
             <span className="dashboard-stats__icon">
               <Activity size={20} className="text-glow-purple" />
             </span>
-            <span className="dashboard-stats__label soft-text">{isFreedomPlus ? 'Indexed System Charges' : dashboardT('stats.operations.label', 'Ecosystem Dev & Operations')}</span>
+            <span className="dashboard-stats__label soft-text">{dashboardT('stats.operations.label', 'Ecosystem Dev & Operations')}</span>
             <strong className="dashboard-stats__value dashboard-stats__value--animated">
-              <AnimatedMetricValue value={isFreedomPlus ? communityStats.systemChargeTotal : (communityStats.devOperations?.totalInflow ?? communityStats.operationsAllocated)} prefix="$" decimals={2} />
+              <PlatformFinancialValue metric="operationsAccumulated" />
             </strong>
             <div className="dashboard-stats__breakdown">
-              <span>Total Accumulated: ${formatNumber(communityStats.devOperations?.totalInflow || communityStats.operationsAllocated, 2)}</span>
-              <span>{dashboardT('stats.operations.totalUtilized', 'Total Utilized')}: ${formatNumber(communityStats.devOperations?.totalUtilized || communityStats.operationsUtilized, 2)}</span>
+              <span>Total Accumulated: <PlatformFinancialValue metric="operationsAccumulated" /></span>
+              <span>{dashboardT('stats.operations.totalUtilized', 'Total Utilized')}: <PlatformFinancialValue metric="operationsDisbursed" /></span>
             </div>
             <small className="dashboard-stats__note soft-text">
-              {isFreedomPlus ? 'Gross Freedom-Plus system charges recorded by the indexer.' : dashboardT('stats.operations.note', 'Indexed Dev & Operations truth from the backend.')}
+              {dashboardT('stats.operations.note', 'Indexed Dev & Operations truth from the backend.')}
             </small>
           </div>
         </div>

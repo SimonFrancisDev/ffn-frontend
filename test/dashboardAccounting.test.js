@@ -41,7 +41,7 @@ for (const last of ['stats', 'summary']) {
 }
 test('only one loader owns financial state and FP charge card binds to charges', () => {
   assert.doesNotMatch(source, /const fetchCommunityStats =/)
-  assert.match(source, /value=\{isFreedomPlus \? communityStats\.systemChargeTotal : indexedTreasury\.currentEscrowLocked\}/)
+  assert.match(source, /isFreedomPlus \? <PlatformFinancialValue metric="systemCharge"/)
   assert.match(source, /<DashboardView key=\{identity\} program=\{program\}/)
 })
 

@@ -21,6 +21,7 @@ import AdminOfficialVideo from '../components/admin/AdminOfficialVideo';
 import AdminTasksManager from '../components/admin/AdminTasksManager';
 import NftPoolSummary from '../components/metrics/NftPoolSummary';
 import { fetchCommunitySummary } from '../Services/communitySummary';
+import PlatformFinancialValue from '../components/metrics/PlatformFinancialValue';
 import './AdminPanel.css';
 import {
   Key, Crown, BarChart3, Clock, AlertTriangle, Plus, Edit, Trash2,
@@ -2149,13 +2150,13 @@ export const AdminPanel = ({ canPerformOnchainAdmin = false }) => {
                       <Col md={6} xl={3}>
                         <div className="metric-box-premium">
                           <div className="metric-label-premium">{adminT("ui.financialTruth.totalGenerated", "Total Generated")}</div>
-                          <div className="metric-value-premium">${formatMoney(financialTruth.totalGeneratedVolume)}</div>
+                          <div className="metric-value-premium"><PlatformFinancialValue metric="totalGenerated" /></div>
                         </div>
                       </Col>
                       <Col md={6} xl={3}>
                         <div className="metric-box-premium">
                           <div className="metric-label-premium">{adminT("ui.financialTruth.systemCharge", "10% System Charge")}</div>
-                          <div className="metric-value-premium">${formatMoney(financialTruth.systemChargeTotal)}</div>
+                          <div className="metric-value-premium"><PlatformFinancialValue metric="systemCharge" /></div>
                         </div>
                       </Col>
                       <Col md={6} xl={3}>
@@ -2167,9 +2168,9 @@ export const AdminPanel = ({ canPerformOnchainAdmin = false }) => {
                         <div className="metric-box-premium">
                           <div className="metric-label-premium">{adminT("ui.financialTruth.devOperations", "Dev & Operations")}</div>
                           <div className="admin-metric-stack">
-                            <span>{adminT("ui.financialTruth.totalInflow", "Total Inflow")}: ${formatMoney(financialTruth.devOperations.totalInflow)}</span>
-                            <span>{adminT("ui.financialTruth.totalUtilized", "Total Utilized")}: ${formatMoney(financialTruth.devOperations.totalUtilized)}</span>
-                            <span>{adminT("ui.financialTruth.currentBalance", "Current Balance")}: {formatVerifiedMoney(financialTruth.devOperations.currentBalance)}</span>
+                            <span>{adminT("ui.financialTruth.totalInflow", "Total Inflow")}: <PlatformFinancialValue metric="operationsAccumulated" /></span>
+                            <span>{adminT("ui.financialTruth.totalUtilized", "Total Utilized")}: <PlatformFinancialValue metric="operationsDisbursed" /></span>
+                            <span>{adminT("ui.financialTruth.currentBalance", "Current Balance")}: <PlatformFinancialValue metric="operationsCurrent" /></span>
                           </div>
                         </div>
                       </Col>

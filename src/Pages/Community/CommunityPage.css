@@ -1627,6 +1627,13 @@
   font-weight: 500;
 }
 
+.leaderboard-wallet-masked {
+  -webkit-user-select: none;
+  user-select: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .leaderboard-modal-value--muted {
   color: var(--text-secondary);
   font-size: 12px;

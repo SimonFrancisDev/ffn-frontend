@@ -228,6 +228,12 @@ function resolveResourceIcon(key) {
   return BadgeInfo
 }
 
+function maskLeaderboardWallet(address) {
+  const wallet = String(address || '').trim()
+  if (!/^0x[0-9a-fA-F]{40}$/.test(wallet)) return '---'
+  return `${wallet.slice(0, 6)}******${wallet.slice(-6)}`
+}
+
 function CommunitySection({ eyebrow, title, text, children, className = '' }) {
   return (
     <div className={`community-section-block ${className}`}>
@@ -1466,16 +1472,8 @@ const CommunityPage = ({ onNavigate }) => {
                         <RankMedal rank={entry.rank} />
                       </div>
                       <div className="leaderboard-address-wrap">
-                        <div className="leaderboard-address">{shortAddress(fullAddress)}</div>
-                        <div className="leaderboard-address-hover">
-                          <span className="leaderboard-address-full">{fullAddress}</span>
-                          <button
-                            type="button"
-                            className="leaderboard-copy-btn"
-                            onClick={() => copyText(fullAddress, 'address')}
-                          >
-                            {copiedAddress === fullAddress ? <ShieldCheck size={12} /> : <Copy size={12} />}
-                          </button>
+                        <div className="leaderboard-address leaderboard-wallet-masked" onCopy={(event) => event.preventDefault()}>
+                          {maskLeaderboardWallet(fullAddress)}
                         </div>
                       </div>
                       <div className="leaderboard-earnings">
@@ -1763,20 +1761,12 @@ const CommunityPage = ({ onNavigate }) => {
                     <div className="leaderboard-modal-value-row">
                       <button
                         type="button"
-                        className="leaderboard-modal-profile-link leaderboard-modal-profile-link--wallet"
+                        className="leaderboard-modal-profile-link leaderboard-modal-profile-link--wallet leaderboard-wallet-masked"
                         onClick={() => handleLeaderboardProfile(fullAddress)}
+                        onCopy={(event) => event.preventDefault()}
                         title={communityT('leaderboard.openProfile', 'Open community profile')}
                       >
-                        {fullAddress}
-                      </button>
-                      <button
-                        type="button"
-                        className="leaderboard-copy-btn leaderboard-copy-btn--modal"
-                        onClick={() => copyText(fullAddress, 'address')}
-                        aria-label={communityT('leaderboard.copyWallet', 'Copy wallet address')}
-                        title={communityT('leaderboard.copyWallet', 'Copy wallet address')}
-                      >
-                        {copiedAddress === fullAddress ? <ShieldCheck size={14} /> : <Copy size={14} />}
+                        {maskLeaderboardWallet(fullAddress)}
                       </button>
                     </div>
                   </div>

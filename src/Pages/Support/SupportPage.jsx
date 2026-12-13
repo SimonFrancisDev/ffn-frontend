@@ -8,11 +8,12 @@ import { web3Service } from '../../Services/web3'
 import { CHAIN_ID } from '../../constants/addresses'
 import { useToast } from '../../components/feedback'
 import { lockBodyScroll } from '../../utils/bodyScrollLock'
+import slidePreviews from './slidePreviews.json'
 import {
   AlertCircle, AlertTriangle, BookOpen, Check, CheckCircle, ChevronRight, Copy,
   ExternalLink, HelpCircle, Info, LifeBuoy, Mail, RefreshCw, Rocket, Search,
   Send, Shield, TrendingUp, Wallet, Wifi, Activity, Database, X, Orbit, FileText,
-  FileCheck, Lock, Video, Eye, Scale
+  FileCheck, Lock, Video, Eye, Scale, ChevronLeft, ZoomIn, ZoomOut
 } from 'lucide-react'
 import { FaTelegramPlane, FaDiscord, FaInstagram, FaFacebookF } from 'react-icons/fa'
 import { FaXTwitter } from 'react-icons/fa6'
@@ -389,21 +390,41 @@ const CollapsibleSupportSection = ({
 // Slide Doc Modal Component
 const SlideDocModal = ({ doc, onClose }) => {
   const { t } = useTranslation()
-
+  const dialog = useRef(null)
+  const [page, setPage] = useState(1)
+  const [zoom, setZoom] = useState(false)
+  const [imageState, setImageState] = useState('loading')
+  const preview = slidePreviews[doc.src]
+  const title = t(`supportPage.slideDocs.${doc.id}.title`, doc.title)
+  const turn = (n) => {
+    if (n === page || n < 1 || n > preview.pages) return
+    setImageState('loading')
+    setZoom(false)
+    setPage(n)
+  }
   useEffect(() => {
-    if (!doc) return undefined
-    return lockBodyScroll()
-  }, [doc])
-
-  if (!doc) return null
+    const el = dialog.current
+    el.showModal()
+    const unlock = lockBodyScroll()
+    return () => { el.close(); unlock() }
+  }, [])
 
   return (
-    <div className="slide-doc-modal-overlay" onClick={onClose}>
+    <dialog ref={dialog} className="slide-doc-modal-overlay" aria-labelledby="support-slide-title"
+      onCancel={(e) => { e.preventDefault(); onClose() }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          if (zoom) return
+          e.preventDefault()
+          turn(page + (e.key === 'ArrowRight' ? 1 : -1))
+        }
+      }}>
       <div className="slide-doc-modal glass-panel" onClick={(e) => e.stopPropagation()}>
         <div className="slide-doc-modal__header">
           <div>
             <span>{t(`supportPage.slideDocs.${doc.id}.eyebrow`, doc.eyebrow)}</span>
-            <h3>{t(`supportPage.slideDocs.${doc.id}.title`, doc.title)}</h3>
+            <h3 id="support-slide-title">{title}</h3>
           </div>
 
           <div className="slide-doc-modal__actions">
@@ -411,19 +432,26 @@ const SlideDocModal = ({ doc, onClose }) => {
               {t('supportPage.slideDocModal.openFullScreen', 'Open full screen')} <ExternalLink size={15} />
             </a>
 
-            <button type="button" onClick={onClose}>
+            <button type="button" aria-label={t('supportPage.slideDocModal.close', 'Close')} onClick={onClose}>
               <X size={18} />
             </button>
           </div>
         </div>
 
-        <iframe
-          className="slide-doc-modal__frame"
-          src={`${doc.src}#toolbar=1&navpanes=0&view=FitH`}
-          title={t(`supportPage.slideDocs.${doc.id}.title`, doc.title)}
-        />
+        <div key={page} className={`slide-doc-modal__stage${zoom ? ' is-zoomed' : ''}`}>
+          {imageState === 'loading' && <span role="status">{t('supportPage.slideDocModal.loading', 'Loading slide…')}</span>}
+          {imageState === 'error' ? <p role="alert">{t('supportPage.slideDocModal.failed', 'Preview unavailable.')} <a href={doc.src} target="_blank" rel="noopener noreferrer">PDF <ExternalLink size={14} /></a></p> :
+            <img src={`${preview.base}/${page}.webp`} alt={`${title} (${page}/${preview.pages})`}
+              onLoad={() => setImageState('ready')} onError={() => setImageState('error')} />}
+        </div>
+        <div className="slide-doc-modal__controls">
+          <button type="button" disabled={page === 1} onClick={() => turn(page - 1)} aria-label={t('supportPage.slideDocModal.previous', 'Previous slide')}><ChevronLeft /></button>
+          <span aria-live="polite">{page} / {preview.pages}</span>
+          <button type="button" disabled={page === preview.pages} onClick={() => turn(page + 1)} aria-label={t('supportPage.slideDocModal.next', 'Next slide')}><ChevronRight /></button>
+          <button type="button" disabled={imageState !== 'ready'} aria-pressed={zoom} aria-label={t('supportPage.slideDocModal.zoom', 'Zoom')} onClick={() => setZoom(!zoom)}>{zoom ? <ZoomOut /> : <ZoomIn />}</button>
+        </div>
       </div>
-    </div>
+    </dialog>
   )
 }
 
@@ -1552,7 +1580,7 @@ const SupportPage = ({ onNavigate }) => {
       </CollapsibleSupportSection>
 
       {/* Slide Doc Modal */}
-      <SlideDocModal doc={activeSlideDoc} onClose={() => setActiveSlideDoc(null)} />
+      {activeSlideDoc && <SlideDocModal key={activeSlideDoc.id} doc={activeSlideDoc} onClose={() => setActiveSlideDoc(null)} />}
 
       {activeGuide ? 
         <div className="support-guide-modal__backdrop" onClick={() => setActiveGuideKey(null)}>

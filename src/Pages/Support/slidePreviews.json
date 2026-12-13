@@ -1,0 +1,17 @@
+{
+  "/docs/fin-freedom-overview.pdf": {
+    "pages": 14,
+    "base": "/docs/slides/fin-freedom-overview-38657e6321be",
+    "sha256": "38657e6321bec872efdc529a40ee67ee789e46c76a23ff5173d778e09a363198"
+  },
+  "/docs/f-freedom-program.pdf": {
+    "pages": 18,
+    "base": "/docs/slides/f-freedom-program-85fd364f1027",
+    "sha256": "85fd364f1027e508f35e8b1afb3831252335cbe53c1934b1ef326c863b26f8a0"
+  },
+  "/docs/mobile-registration-guide.pdf": {
+    "pages": 8,
+    "base": "/docs/slides/mobile-registration-guide-305ad4f2b249",
+    "sha256": "305ad4f2b249a90f7a9ba38c61debc21aff74e75487fc4b4820b06b6f29c40a6"
+  }
+}

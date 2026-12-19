@@ -1,5 +1,6 @@
 import { createContext, createElement, useContext, useState, useEffect, useCallback, useMemo } from 'react'
 import { ethers } from 'ethers'
+import { founderReview } from '../features/journey2026/reviewWallet'
 import { web3Service } from '../Services/web3'
 import { AMOY_CHAIN_ID, NETWORK_CONFIG } from '../constants/addresses'
 import {
@@ -31,7 +32,7 @@ const useWalletState = () => {
 
   const refreshBalance = useCallback(async (address) => {
     try {
-      if (!address) return
+      if (!address || founderReview) return
 
       const provider = web3Service.getReadProvider()
       const rawBalance = await provider.getBalance(address)
@@ -151,7 +152,9 @@ const useWalletState = () => {
       }
 
       const provider = new ethers.BrowserProvider(wallet.provider)
-      const accounts = await provider.send('eth_requestAccounts', [])
+      const accounts = founderReview && useWalletConnect
+        ? wallet.accounts.map(account => account.address)
+        : await provider.send('eth_requestAccounts', [])
 
       if (!accounts || accounts.length === 0) {
         throw new Error('No wallet account found')

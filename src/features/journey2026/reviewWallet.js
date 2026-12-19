@@ -1,0 +1,28 @@
+export const founderReview = import.meta.env?.VITE_JOURNEY_2026_FOUNDER_REVIEW === 'true'
+
+// The recap only verifies account ownership. Never attach a signer or contracts here.
+export function recapProvider(provider) {
+  return {
+    request(args) {
+      if (!['eth_accounts', 'eth_chainId', 'personal_sign'].includes(args?.method))
+        return Promise.reject(new Error('Not available in the read-only recap'))
+      return provider.request(args)
+    },
+    on: provider.on?.bind(provider),
+    removeListener: provider.removeListener?.bind(provider),
+  }
+}
+
+let library
+export function loadReviewConnector() {
+  if (!library) library = new Promise((resolve,reject) => {
+    const script=document.createElement('script')
+    script.src='/wrap-2026/vendor/walletconnect-2.21.10.js'
+    script.onload=()=>{const sdk=window['@walletconnect/ethereum-provider']
+      if (sdk?.EthereumProvider?.init) resolve(sdk)
+      else reject(new Error('WalletConnect could not be loaded'))}
+    script.onerror=()=>reject(new Error('WalletConnect could not be loaded'))
+    document.head.appendChild(script)
+  }).catch(error=>{library=undefined;throw error})
+  return library
+}

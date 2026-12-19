@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState, useCallback, lazy, Suspense } from 'react'
+import { campaignEnabled } from './features/journey2026/edition'
+const JourneyCampaign = lazy(() => import('./features/journey2026/JourneyCampaign'))
 import { useLocation, useNavigate, Routes, Route, Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import i18n from './i18n'
@@ -26,10 +28,11 @@ import ProgramViewSwitcher from './components/program/ProgramViewSwitcher'
 import { AdminPanel } from './Pages/AdminPanel'
 import NotificationModal from './components/Modals/NotificationModal/NotificationModal'
 import { useWallet } from './hooks/useWallet'
+import { founderReview } from './features/journey2026/reviewWallet'
 import { useContracts } from './hooks/useContracts'
 import useAppDirection from './hooks/useAppDirection'
 import { SpaceProvider } from './context/SpaceContext'
-import { SessionProvider } from './context/SessionContext'
+import { SessionProvider, useSession } from './context/SessionContext'
 import { OverlayProvider } from './components/overlay'
 import { ToastProvider, useToast } from './components/feedback'
 import ProgramErrorBoundary from './components/feedback/ProgramErrorBoundary'
@@ -421,6 +424,13 @@ function LaunchGate({ nowMs }) {
   )
 }
 
+function JourneyAfterNotice({account}) {
+  const {isAcknowledged}=useSession()
+  const {pathname}=useLocation()
+  return <JourneyCampaign account={account} autoReady={isAcknowledged}
+    blocked={!isAcknowledged && ['/', '/home'].includes(pathname)}/>
+}
+
 function TelegramLinkPrompt({ walletAccount, isConnected, currentPage, onNavigate }) {
   const toast = useToast()
   const { t } = useTranslation()
@@ -544,7 +554,7 @@ function App() {
     summary: userSummary,
     referrals: userReferrals,
     downline: userDownline,
-  } = useCompleteUserData(walletAccount, isConnected)
+  } = useCompleteUserData(founderReview ? null : walletAccount, isConnected && !founderReview)
 
   useEffect(() => {
     setInternalUserId(getOrCreateInternalUserId())
@@ -579,7 +589,7 @@ function App() {
   }, [isConnected, contracts, walletAccount])
 
   useEffect(() => {
-    if (isConnected) {
+    if (isConnected && !founderReview) {
       loadContracts().catch(console.error)
     }
   }, [isConnected, loadContracts])
@@ -660,7 +670,7 @@ function App() {
   }, [walletAccount])
 
   const fetchBackendNotifications = useCallback(async () => {
-    if (!isConnected || !walletAccount) return []
+    if (founderReview || !isConnected || !walletAccount) return []
 
     try {
       const response = await fetchNotifications({ wallet: walletAccount, limit: 50 })
@@ -1127,9 +1137,12 @@ function App() {
           <OverlayProvider>
             <ToastProvider>
               <>
+          {campaignEnabled && <Suspense fallback={null}><JourneyAfterNotice
+            key={isConnected ? walletAccount?.toLowerCase() : 'visitor'}
+            account={isConnected ? walletAccount : null} /></Suspense>}
           <TelegramLinkPrompt
             walletAccount={walletAccount}
-            isConnected={isConnected}
+            isConnected={isConnected && !founderReview}
             currentPage={resolveCurrentPage(location.pathname)}
             onNavigate={handleNavigate}
           />
@@ -1173,7 +1186,8 @@ function App() {
               />
             }
           >
-            <LaunchAccess><Routes>
+            <LaunchAccess>{import.meta.env.VITE_JOURNEY_2026_FOUNDER_REVIEW === 'true' && !['/','/home'].includes(location.pathname)
+              ? <Navigate to="/home" replace /> : <Routes>
               <Route path="/" element={<LandingPage onNavigate={handleNavigate} />} />
               <Route path="/home" element={<LandingPage onNavigate={handleNavigate} />} />
 
@@ -1264,7 +1278,7 @@ function App() {
               <Route path="/admin" element={renderAdminPage()} />
 
               <Route path="*" element={<Navigate to="/home" replace />} />
-            </Routes></LaunchAccess>
+            </Routes>}</LaunchAccess>
             <Footer
               onNavigate={handleNavigate}
               onOpenProgram={(program) => console.log(program)}

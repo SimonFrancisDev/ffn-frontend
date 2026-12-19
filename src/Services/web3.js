@@ -1,4 +1,5 @@
 import { ethers } from 'ethers'
+import { founderReview, recapProvider } from '../features/journey2026/reviewWallet'
 import { CONTRACT_ADDRESSES, NETWORK_CONFIG } from '../constants/addresses'
 
 import USDT_ABI from '../abis/USDT.json'
@@ -104,6 +105,11 @@ export class Web3Service {
       throw new Error('No wallet provider available')
     }
 
+    if (founderReview) {
+      this.resetWallet()
+      this.eip1193Provider = recapProvider(ethereumProvider)
+      return { readContracts: {}, writeContracts: {} }
+    }
     this.initReadContracts()
 
     if (!this.walletProvider || externalProvider) {

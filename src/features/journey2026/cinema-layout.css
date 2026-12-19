@@ -1,0 +1,56 @@
+#cinema{padding:0;overscroll-behavior:contain}
+#cinema .stage{min-height:100dvh;box-sizing:border-box;background:#10252b;color:#fff8e9}
+#cinema .stage:before{background-position:center;opacity:.65}
+#cinema .stage:after{background:linear-gradient(180deg,#0c192feb,#0e222dcc 40%,#11222ee0)}
+.stage .film-head{min-height:62px;background:#111d25e8;box-sizing:border-box;padding:8px max(18px,4%)}
+.stage .film-edition{margin:auto;text-align:center}
+.stage .film-body{display:grid;grid-template-columns:minmax(0,1fr);justify-content:center;place-items:center;width:min(100%,1040px);margin:auto;box-sizing:border-box;padding:38px 28px 36px;flex:auto}
+.stage #scene{width:100%;max-width:840px;margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.stage #chapter{display:inline-flex;align-items:center;gap:14px;color:#f1d398}
+.stage #chapter:before,.stage #chapter:after{content:"";width:32px;height:1px;background:#c09b60}
+.stage #scene-title{font-size:56px;line-height:1.08;margin:0;max-width:24ch;overflow-wrap:anywhere}
+.stage #scene>p{margin:0;max-width:57ch;line-height:1.55}
+.stage #scene .details{font:500 12px/1.5 system-ui;color:#c8d7d8;margin-top:4px}
+.stage #scene .reward-token{margin:0 auto;width:84px;height:84px}
+.stage .facts{display:flex;justify-content:center;flex-wrap:wrap;margin:6px 0;gap:12px 30px;width:100%}
+.stage #scene .fact{border:0;padding:8px 12px;min-width:0;max-width:100%;text-align:center}
+.stage .fact small{margin-top:6px;color:#d6e8e3}
+.stage .fact strong{font-size:38px;font-variant-numeric:tabular-nums}
+.stage .film-foot{display:grid;grid-template-columns:minmax(120px,1fr) auto;align-items:center;gap:18px;padding:15px max(20px,5%) max(16px,env(safe-area-inset-bottom));background:#101c23}
+.stage .film-foot .actions{display:flex;justify-content:center;align-items:center;gap:10px}
+:is(#cinema,#invitation) button:not(.close),.card-tools select{box-sizing:border-box;min-height:44px;border-radius:6px;padding:10px 20px;font:700 14px/1.25 system-ui;cursor:pointer;transition:background .16s,box-shadow .16s;white-space:normal}
+:is(#cinema,#invitation) :is(button.gold,button.primary){background:#f4d899;border:1px solid #ffebba;color:#17242a;box-shadow:0 3px 0 #9d7739}
+:is(#cinema,#invitation) :is(button.gold,button.primary):hover:not(:disabled){background:#ffe8ac;box-shadow:0 3px 0 #9d7739,0 0 0 3px #e5c57f38}
+:is(#cinema,#invitation) :is(button.light,button.quiet),.card-tools select{background:#18323a;color:#e2f5ef;border:1px solid #8cb3ae;text-decoration:none}
+:is(#cinema,#invitation) :is(button.light,button.quiet):hover:not(:disabled){background:#26474e}
+:is(#cinema,#invitation) button:disabled{opacity:.48;cursor:default}
+:is(#cinema,#invitation) .close{width:44px;height:44px;border:1px solid #b4b5a2;background:#12282f;color:#fff8df;cursor:pointer}
+#invitation .ticket-text{text-align:center}
+#invitation .ticket-text p{margin-inline:auto}
+#invitation .actions,.card-tools{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
+.stage #scene.card-scene{max-width:940px}
+.card-composer{width:100%}
+.card-composer canvas{display:block;margin:0 auto;width:100%;max-width:320px;max-height:390px;object-fit:contain}
+.card-composer .card-tools{margin:14px auto 0}
+.card-composer fieldset{border:0;margin:14px 0;padding:0;min-width:0}
+.card-composer legend{font:650 14px/1.4 system-ui;margin:0 auto 8px;color:#ffe3a5}
+.card-options{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px}
+.card-options label{display:inline-flex;align-items:center;gap:7px;min-height:36px;color:#f7f3e9;font:500 13px/1.4 system-ui;cursor:pointer}
+.card-options input{width:17px;height:17px;accent-color:#edd090}
+.card-composer output{display:block;color:#ffddac}
+@media(min-width:850px){.card-composer:has(fieldset){display:grid;grid-template-columns:minmax(240px,340px) minmax(260px,400px);align-items:center;justify-content:center;gap:26px}.card-options{justify-content:start}.card-composer legend{margin-inline-start:0}.card-composer fieldset{text-align:start}.card-composer canvas{max-height:340px}}
+@media(max-width:620px){.stage .film-body{padding:28px 16px}.stage #scene-title{font-size:37px}.stage #scene{gap:12px}.stage .film-head{min-height:54px;padding:6px 12px}.stage .fact strong{font-size:29px}.stage .facts{gap:8px}.stage .film-foot{padding:10px 12px max(13px,env(safe-area-inset-bottom));grid-template-columns:1fr auto;gap:7px}.stage .film-foot button{padding:9px 11px}.stage #segments{gap:2px;flex-wrap:wrap}.stage .reward-token{width:65px;height:65px}.card-composer canvas{max-width:240px;max-height:280px}}
+@media(max-width:380px){.stage .film-foot{grid-template-columns:1fr;justify-items:center}.stage .film-foot>div:first-child{display:flex;align-items:center;gap:10px}.stage #scene-title{font-size:32px}}
+@media(prefers-reduced-motion:reduce){:is(#cinema,#invitation) button{transition:none}}
+.santa-wave{display:block;flex:none;width:76px;height:76px;background-size:900% 500%;background-repeat:no-repeat;background-position:0 0;pointer-events:none}
+.beacon.santa-beacon{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:84px;height:94px;border:0;background:none;box-shadow:none;padding:0;cursor:pointer}
+.santa-beacon .santa-wave{filter:drop-shadow(0 2px 3px #17202d99)}
+.santa-beacon .beacon-label{position:relative;margin-top:-1px;max-width:100%;padding:3px 7px;color:#ffebbf;background:#193036;border:1px solid #caa369;border-radius:4px;line-height:1.2}
+.ticket-top>.santa-wave{width:70px;height:70px}
+.wrap-token-stage{position:relative;display:grid;place-items:center;margin:0 auto;width:max-content;max-width:100%}
+.wrap-coin-stream{position:absolute;top:0;bottom:0;width:78px;overflow:hidden;pointer-events:none}
+.wrap-coin-stream.at-start{right:calc(100% + 7px)}.wrap-coin-stream.at-end{left:calc(100% + 7px)}
+.wrap-coin-stream img{position:absolute;width:17px;height:17px;object-fit:contain;opacity:0;animation:wrap-coin-fall 2.8s both}
+@keyframes wrap-coin-fall{0%{opacity:0;transform:translate(var(--drift),-85px) scaleX(.5) rotate(-25deg)}15%{opacity:1}48%{transform:translate(0,0) scaleX(.94) rotate(var(--tilt))}55%{transform:translateY(-5px) rotate(var(--tilt))}64%,85%{opacity:1;transform:translateY(0) rotate(var(--tilt))}100%{opacity:0;transform:translateY(0) rotate(var(--tilt))}}
+@media(max-width:620px){.wrap-coin-stream{width:min(54px,16vw)}.wrap-coin-stream img{width:12px;height:12px}.beacon.santa-beacon{width:72px;height:84px}.santa-beacon .santa-wave{width:64px;height:64px}}
+@media(prefers-reduced-motion:reduce){.wrap-coin-stream{display:none}.wrap-coin-stream img{animation:none}}

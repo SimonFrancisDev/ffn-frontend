@@ -1,4 +1,5 @@
 {
+  "git": {"deploymentEnabled":{"review/wrap-2026-founder-wallets":false}},
   "rewrites": [
     {
       "source": "/(.*)",

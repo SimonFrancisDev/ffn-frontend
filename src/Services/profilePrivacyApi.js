@@ -1,9 +1,12 @@
-import { getAddress } from 'ethers'
+import { getAddress, hexlify, toUtf8Bytes } from 'ethers'
+import { founderReview } from '../features/journey2026/reviewWallet'
 import { getApiUrl } from './apiConfig'
 import { web3Service } from './web3'
 
 export const PROFILE_PRIVACY_UPDATE_ACTION = 'profile_privacy_update'
-export const PROFILE_PRIVACY_SESSION_ACTION = 'profile_privacy_session'
+export const PROFILE_PRIVACY_SESSION_ACTION = import.meta.env.VITE_JOURNEY_2026_FOUNDER_REVIEW === 'true'
+  ? 'journey_2026_founder_preview_read_only'
+  : 'profile_privacy_session'
 
 const PROOF_CACHE_TTL_MS = Number(import.meta.env.VITE_WALLET_PROOF_CACHE_TTL_MS || 8 * 60 * 1000)
 const SESSION_STORAGE_PREFIX = 'ffn_profile_session_v1:'
@@ -69,7 +72,7 @@ export async function getProfileWalletProof(walletAddress, action, options = {})
     const message = buildWalletProofMessage(action, normalizedWallet, timestamp)
     const signature = await provider.request({
       method: 'personal_sign',
-      params: [message, normalizedWallet],
+      params: [founderReview ? hexlify(toUtf8Bytes(message)) : message, normalizedWallet],
     })
 
     const proof = { signature, timestamp, proofWallet: normalizedWallet }

@@ -1,5 +1,6 @@
 import Onboard from '@web3-onboard/core'
 import injectedModule from '@web3-onboard/injected-wallets'
+import { founderReview, loadReviewConnector } from '../features/journey2026/reviewWallet'
 import { DECIMAL_CHAIN_ID, NETWORK_CONFIG } from '../constants/addresses'
 
 const walletConnectProjectId = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID
@@ -17,14 +18,16 @@ export async function connectWalletConnectProvider() {
     throw new Error('WalletConnect is not configured. Set VITE_WALLETCONNECT_PROJECT_ID.')
   }
 
-  const { EthereumProvider } = await import(
+  const { EthereumProvider } = founderReview ? await loadReviewConnector() : await import(
     /* @vite-ignore */ 'https://esm.sh/@walletconnect/ethereum-provider@2.21.10'
   )
 
   const provider = await EthereumProvider.init({
     projectId: walletConnectProjectId,
     chains: [DECIMAL_CHAIN_ID],
-    optionalChains: [DECIMAL_CHAIN_ID],
+    optionalChains: founderReview ? [] : [DECIMAL_CHAIN_ID],
+    ...(founderReview ? {methods:['personal_sign'],optionalMethods:['personal_sign'],
+      events:['accountsChanged','chainChanged'],optionalEvents:['accountsChanged','chainChanged']} : {}),
     showQrModal: true,
     rpcMap: {
       [DECIMAL_CHAIN_ID]: NETWORK_CONFIG.rpcUrls[0],

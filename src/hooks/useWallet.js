@@ -63,6 +63,10 @@ const useWalletState = () => {
         resetWalletState()
         return
       }
+      if (founderReview && Number(await wallet.provider.request({method:'eth_chainId'}))!==137) {
+        resetWalletState()
+        throw new Error('The Wrap preview requires Polygon mainnet (chain 137). No signature was requested.')
+      }
 
       await web3Service.initWallet({
         provider: wallet.provider,
@@ -142,7 +146,8 @@ const useWalletState = () => {
 
       const chainId = await wallet.provider.request({ method: 'eth_chainId' })
 
-      if (normalizeChainId(chainId) !== normalizeChainId(AMOY_CHAIN_ID)) {
+      if (founderReview ? Number(chainId)!==137 : normalizeChainId(chainId) !== normalizeChainId(AMOY_CHAIN_ID)) {
+        if (founderReview) throw new Error('The Wrap preview requires Polygon mainnet (chain 137). No signature was requested.')
         setActiveProvider(wallet.provider)
         const switched = await switchToConfiguredNetwork(wallet.provider)
         if (!switched) {
@@ -152,7 +157,7 @@ const useWalletState = () => {
       }
 
       const provider = new ethers.BrowserProvider(wallet.provider)
-      const accounts = founderReview && useWalletConnect
+      const accounts = founderReview
         ? wallet.accounts.map(account => account.address)
         : await provider.send('eth_requestAccounts', [])
 

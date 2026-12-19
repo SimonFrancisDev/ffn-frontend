@@ -424,10 +424,10 @@ function LaunchGate({ nowMs }) {
   )
 }
 
-function JourneyAfterNotice({account}) {
+function JourneyAfterNotice({account,onOpenWallet}) {
   const {isAcknowledged}=useSession()
   const {pathname}=useLocation()
-  return <JourneyCampaign account={account} autoReady={isAcknowledged}
+  return <JourneyCampaign account={account} onOpenWallet={onOpenWallet} autoReady={isAcknowledged}
     blocked={!isAcknowledged && ['/', '/home'].includes(pathname)}/>
 }
 
@@ -1139,7 +1139,7 @@ function App() {
               <>
           {campaignEnabled && <Suspense fallback={null}><JourneyAfterNotice
             key={isConnected ? walletAccount?.toLowerCase() : 'visitor'}
-            account={isConnected ? walletAccount : null} /></Suspense>}
+            account={isConnected ? walletAccount : null} onOpenWallet={handleOpenWallet} /></Suspense>}
           <TelegramLinkPrompt
             walletAccount={walletAccount}
             isConnected={isConnected && !founderReview}

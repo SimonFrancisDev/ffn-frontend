@@ -1,9 +1,9 @@
-import {artifacts} from './edition'
+import {art} from './art'
 
 let fontReady
 export function loadGreetingFont(){
   if(!fontReady)fontReady=(async()=>{
-    const face=new FontFace('FFN Allura','url("'+artifacts+'Allura-Regular.ttf")')
+    const face=new FontFace('FFN Allura','url("'+art('Allura-Regular.ttf')+'")')
     document.fonts.add(await face.load())
   })().catch(()=>{fontReady=null}) // Use the local script/serif fallback if the font is unavailable.
   return fontReady

@@ -33,15 +33,15 @@ export async function connectWalletConnectProvider() {
       [DECIMAL_CHAIN_ID]: NETWORK_CONFIG.rpcUrls[0],
     },
     metadata: {
-      name: 'Fin Freedom',
-      description: 'Fin Freedom Network wallet connection',
+      name: founderReview ? 'FFN 2026 Wrap Preview' : 'Fin Freedom',
+      description: founderReview ? 'Read your own 2026 recap. No transaction or token approval.' : 'Fin Freedom Network wallet connection',
       url:
         typeof window !== 'undefined'
           ? window.location.origin
           : 'https://finfreedom.network',
       icons:
         typeof window !== 'undefined'
-          ? [`${window.location.origin}/images/official_logo.png`]
+          ? [window.location.origin + (founderReview ? '/wrap-2026/art/ffn.png' : '/images/official_logo.png')]
           : ['https://finfreedom.network/images/official_logo.png'],
     },
   })
@@ -69,10 +69,10 @@ export const walletOnboard = Onboard({
   appMetadata: {
     name: 'Fin Freedom',
     description: 'Fin Freedom Network wallet connection',
-    icon: '/images/official_logo.png',
+    icon: founderReview ? '/wrap-2026/art/ffn.png' : '/images/official_logo.png',
   },
   connect: {
-    autoConnectLastWallet: true,
+    autoConnectLastWallet: !founderReview,
     showSidebar: false,
     iDontHaveAWalletLink: 'https://walletconnect.com/explorer',
   },

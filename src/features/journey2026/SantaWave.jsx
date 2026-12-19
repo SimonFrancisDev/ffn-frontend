@@ -1,5 +1,5 @@
 import {useEffect,useRef} from 'react'
-import {artifacts} from './edition'
+import {art as imageUrl} from './art'
 
 const frames=Array.from({length:46},(_,index)=>{
   const frame=Math.min(44,index)
@@ -21,5 +21,5 @@ export default function SantaWave({repeat=false}){
     wave();reduce.addEventListener('change',wave);document.addEventListener('visibilitychange',wave)
     return ()=>{stop();reduce.removeEventListener('change',wave);document.removeEventListener('visibilitychange',wave)}
   },[repeat])
-  return <span ref={art} className="santa-wave" aria-hidden="true" style={{backgroundImage:'url('+artifacts+'santa-wave.png)'}}/>
+  return <span ref={art} className="santa-wave" aria-hidden="true" style={{backgroundImage:'url('+imageUrl('santa-wave.png')+')'}}/>
 }

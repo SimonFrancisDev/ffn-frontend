@@ -1,11 +1,11 @@
 import {useEffect,useRef,useState} from 'react'
-import {artifacts} from './edition'
+import {art} from './art'
 import {drawOrnamentCard,loadGreetingFont} from './ornamentCard'
 
 const artwork=new Map()
 function image(name){
   if(!artwork.has(name)){
-    const img=new Image();img.src=artifacts+name
+    const img=new Image();img.src=art(name)
     artwork.set(name,img.decode().then(()=>img).catch(e=>{artwork.delete(name);throw e}))
   }
   return artwork.get(name)
@@ -19,12 +19,12 @@ async function paint(canvas,{format,title,edition,tagline,cutoff,lang,rows}){
   drawOrnamentCard(canvas.getContext('2d'),{w,h,paper,logo,cap,title,edition,tagline,cutoff,lang,rows})
 }
 
-export default function Keepsake({t,lang,fields,cutoff}){
+export default function Keepsake({t,lang,fields,cutoff,sampleLabel}){
   const [format,setFormat]=useState('square'),[options,setOptions]=useState({})
   const [rendered,setRendered]=useState(null),[error,setError]=useState(false)
   const picture=useRef(null)
   const selected=f=>options[f.id]??!f.sensitive
-  const spec=JSON.stringify({format,title:t('journey'),edition:t('wrap'),tagline:t('together'),lang,cutoff,
+  const spec=JSON.stringify({format,title:t('journey'),edition:sampleLabel??t('wrap'),tagline:t('together'),lang,cutoff,
     rows:fields.filter(selected).map(({label,value})=>({label,value}))})
   useEffect(()=>{
     let current=true;setRendered(null);setError(false)
@@ -38,7 +38,7 @@ export default function Keepsake({t,lang,fields,cutoff}){
     draw().catch(()=>{if(current)setError(true)});return ()=>{current=false}
   },[spec])
   const ready=rendered?.spec===spec
-  function download(){if(!ready)return;const u=URL.createObjectURL(rendered.blob),a=document.createElement('a');a.href=u;a.download='FFN-Journey-2026-'+format+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+  function download(){if(!ready)return;const u=URL.createObjectURL(rendered.blob),a=document.createElement('a');a.href=u;a.download='FFN-Journey-2026-'+(sampleLabel?'SAMPLE-':'')+format+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
   return <div className="card-composer"><canvas ref={picture} role="img" aria-label={t('card')}/>
     <div>{fields.length>0 && <fieldset><legend>{t('cardFields')}</legend><div className="card-options">{fields.map(f=><label key={f.id}><input type="checkbox" data-field={f.id} checked={selected(f)} onChange={e=>setOptions({...options,[f.id]:e.target.checked})}/>{f.label}</label>)}</div></fieldset>}
     <div className="card-tools"><select value={format} aria-label={t('cardFormat')} onChange={e=>setFormat(e.target.value)}><option value="square">{t('square')}</option><option value="story">{t('vertical')}</option></select>

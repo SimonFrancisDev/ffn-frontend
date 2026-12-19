@@ -30,7 +30,8 @@ export async function readJourney({account,provider,authorize,request,signal}) {
     signal.throwIfAborted()
     if(!owner || !provider?.request) throw Error('No wallet')
     const [network,accounts]=await Promise.all(['eth_chainId','eth_accounts'].map(method=>provider.request({method})))
-    if (Number(network)!==137 || accounts?.[0]?.toLowerCase()!==owner) throw Error('Wallet changed')
+    if (Number(network)!==137) throw Object.assign(Error('Polygon mainnet required'),{code:'JOURNEY_WRONG_CHAIN'})
+    if (accounts?.[0]?.toLowerCase()!==owner) throw Error('Wallet changed')
     signal.throwIfAborted()
   }
   await check()

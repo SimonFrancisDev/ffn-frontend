@@ -1,5 +1,14 @@
 export const founderReview = import.meta.env?.VITE_JOURNEY_2026_FOUNDER_REVIEW === 'true'
 
+export async function requireReviewReady(request=globalThis.fetch,origin=globalThis.location?.origin) {
+  const paused='Wallet testing is paused for this preview. No signature was requested.'
+  try {
+    const r=await request('/api/journey/2026/status',{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'error'})
+    const status=r.ok && await r.json()
+    if(!origin || status?.walletReview!=='enabled' || status.chainId!==137 || status.origin!==origin) throw Error(paused)
+  } catch { throw Error(paused) }
+}
+
 // The recap only verifies account ownership. Never attach a signer or contracts here.
 export function recapProvider(provider) {
   return {

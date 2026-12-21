@@ -1,5 +1,5 @@
 import { getAddress, hexlify, toUtf8Bytes } from 'ethers'
-import { founderReview } from '../features/journey2026/reviewWallet'
+import { founderReview, requireReviewReady } from '../features/journey2026/reviewWallet'
 import { getApiUrl } from './apiConfig'
 import { web3Service } from './web3'
 
@@ -68,6 +68,10 @@ export async function getProfileWalletProof(walletAddress, action, options = {})
   }
 
   const proofPromise = (async () => {
+    if (founderReview) {
+      if (action !== PROFILE_PRIVACY_SESSION_ACTION) throw Error('Only recap sign-in is available in this preview.')
+      await requireReviewReady()
+    }
     const timestamp = Date.now()
     const message = buildWalletProofMessage(action, normalizedWallet, timestamp)
     const signature = await provider.request({

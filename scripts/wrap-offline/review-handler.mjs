@@ -3,9 +3,15 @@ export function route(path){
   return async (req,res)=>{
     res.setHeader('Cache-Control','private, no-store')
     if(process.env.VERCEL_ENV!=='preview')return res.status(404).end()
-    if(process.env.JOURNEY_2026_WALLET_REVIEW!=='verified' || !process.env.JOURNEY_2026_REVIEW_READ_URI)
+    const origin=process.env.JOURNEY_2026_REVIEW_ORIGIN
+    if(process.env.JOURNEY_2026_WALLET_REVIEW!=='verified' || !process.env.JOURNEY_2026_REVIEW_READ_URI ||
+        !req.headers?.host || origin!=='https://'+req.headers.host.toLowerCase())
       return res.status(503).json({ok:false,code:'PERSONAL_REVIEW_PAUSED',
       message:path.endsWith('/session')?'Wallet sign-in is paused. Do not sign a message.':'Personal recaps are not available on this preview.'})
+    if(path==='/api/journey/2026/status'){
+      if(req.method!=='GET')return res.status(405).end()
+      return res.status(200).json({walletReview:'enabled',chainId:137,origin})
+    }
     try {
       if(!app){
         // Shared config validates these at import. Neither private recap route uses an RPC or the production DB.

@@ -1,6 +1,6 @@
 import Onboard from '@web3-onboard/core'
 import injectedModule from '@web3-onboard/injected-wallets'
-import { founderReview, loadReviewConnector } from '../features/journey2026/reviewWallet'
+import { connectionReview, founderReview, loadReviewConnector } from '../features/journey2026/reviewWallet'
 import { DECIMAL_CHAIN_ID, NETWORK_CONFIG } from '../constants/addresses'
 
 const walletConnectProjectId = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID
@@ -26,7 +26,7 @@ export async function connectWalletConnectProvider() {
     projectId: walletConnectProjectId,
     chains: [DECIMAL_CHAIN_ID],
     optionalChains: founderReview ? [] : [DECIMAL_CHAIN_ID],
-    ...(founderReview ? {methods:['personal_sign'],optionalMethods:['personal_sign'],
+    ...(founderReview ? {methods:connectionReview?['eth_accounts']:['personal_sign'],optionalMethods:connectionReview?['eth_chainId']:['personal_sign'],
       events:['accountsChanged','chainChanged'],optionalEvents:['accountsChanged','chainChanged']} : {}),
     showQrModal: true,
     rpcMap: {
@@ -34,7 +34,7 @@ export async function connectWalletConnectProvider() {
     },
     metadata: {
       name: founderReview ? 'FFN 2026 Wrap Preview' : 'Fin Freedom',
-      description: founderReview ? 'Read your own 2026 recap. No transaction or token approval.' : 'Fin Freedom Network wallet connection',
+      description: connectionReview ? 'Test the wallet connection only. No signing or transactions.' : founderReview ? 'Read your own 2026 recap. No transaction or token approval.' : 'Fin Freedom Network wallet connection',
       url:
         typeof window !== 'undefined'
           ? window.location.origin

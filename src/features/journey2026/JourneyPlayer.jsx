@@ -24,7 +24,7 @@ function Counter({amount,lang}){
   return <strong dir="auto">{displayAmount(amount,lang,step)}</strong>
 }
 
-export default function JourneyPlayer({account,autoReady=true,blocked=false,onOpenWallet,readMember,watchWallet,example,inlineSheets}){
+export default function JourneyPlayer({account,autoReady=true,blocked=false,onOpenWallet,readMember,watchWallet,example,inlineSheets,connectionOnly=false}){
   const {i18n}=useTranslation(),{lang,t}=words(i18n.resolvedLanguage || i18n.language)
   const [shadow,setShadow]=useState(null),[styles,setStyles]=useState(0)
   const [mode,setMode]=useState('idle'),[view,setView]=useState(null),[page,setPage]=useState(0),[reveal,setReveal]=useState(false)
@@ -60,7 +60,7 @@ export default function JourneyPlayer({account,autoReady=true,blocked=false,onOp
     if(load.current)load.current.abort()
     const ctl=new AbortController();load.current=ctl;setPage(0);setReveal(false);furthest.current=0
     if(example){setView(example.view);setMode('film');return}
-    if(!account){reopenAfterConnection=false;setView({state:'guest'});setMode('film');return}
+    if(!account||connectionOnly){reopenAfterConnection=false;setView({state:'guest'});setMode('film');return}
     setMode('loading')
     try{
       const data=await readMember(account,ctl.signal)
@@ -100,9 +100,9 @@ export default function JourneyPlayer({account,autoReady=true,blocked=false,onOp
         <button className="close" onClick={close} aria-label={t('close')}>&times;</button>
         <div className="ticket-text"><span className="kicker">{t('invite')}</span><h2 id="invite-title">{t('journey')}<br/><em>{t('wrap')}</em></h2>
         {['noRecord','wrongChain','readFailed'].includes(mode)?<><p role="status">{t(mode)}</p><div className="actions"><button className="gold" onClick={close}>{t('close')}</button></div></>:<>
-        <p>{example?.description??t(account?'inviteMember':'inviteGuest')}</p><div className="actions">
+        <p>{example?.description??t(account?(connectionOnly?'connectionConfirmed':'inviteMember'):'inviteGuest')}</p><div className="actions">
           {!account&&onOpenWallet&&<button className="gold" onClick={()=>{reopenAfterConnection=true;close();onOpenWallet()}}>{t('connectWallet')}</button>}
-          <button disabled={mode==='loading'} className={!account&&onOpenWallet?'quiet':'gold'} onClick={play}>{example?.action??t(account?'open':onOpenWallet?'guest':'greeting')}{mode==='loading'?' ...':''}</button><button className="quiet" onClick={close}>{t('later')}</button></div></>}</div>
+          <button disabled={mode==='loading'} className={!account&&onOpenWallet?'quiet':'gold'} onClick={play}>{example?.action??t(account?(connectionOnly?'greeting':'open'):onOpenWallet?'guest':'greeting')}{mode==='loading'?' ...':''}</button><button className="quiet" onClick={close}>{t('later')}</button></div></>}</div>
         <footer className="ticket-foot">FIN FREEDOM NETWORK <span>{t('pass')} / 2026</span></footer></div>:
         <article className="stage" data-art={scene.art}><header className="film-head"><Logo/><span className="film-edition">{t('journey')} / {t('wrap')}</span><button className="close" id="exit" onClick={close} aria-label={t('close')}>&times;</button></header>
         <div className="film-ribbon" aria-hidden="true"><i/><b>&#10022;</b><i/></div>

@@ -12,6 +12,7 @@ if(!out || !path.isAbsolute(out) || fs.readdirSync(out).length)throw Error('Expe
 if(!/^[a-f\d]{32}$/i.test(id||''))throw Error('Set the FFN public WalletConnect project ID')
 if(Object.keys(process.env).some(k=>k.startsWith('VITE_')))throw Error('Refusing inherited Vite configuration')
 Object.assign(process.env,{VITE_API_BASE_URL:'/',VITE_CHAIN_ID:'137',VITE_CHAIN_NAME:'Polygon',
+  VITE_JOURNEY_CONNECTION_REVIEW:String(process.argv[3]==='--connection-review'),
   VITE_NATIVE_CURRENCY_NAME:'POL',VITE_NATIVE_CURRENCY_SYMBOL:'POL',VITE_NATIVE_CURRENCY_DECIMALS:'18',
   VITE_RPC_URL:'https://polygon-bor-rpc.publicnode.com',VITE_BLOCK_EXPLORER_URL:'https://polygonscan.com',
   VITE_JOURNEY_2026_ENABLED:'true',VITE_JOURNEY_2026_FOUNDER_REVIEW:'true',VITE_WALLETCONNECT_PROJECT_ID:id})

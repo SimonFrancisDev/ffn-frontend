@@ -4,6 +4,7 @@ import { earlyAccessHeaders } from '../../Services/earlyAccess'
 import { web3Service } from '../../Services/web3'
 import { readJourney } from './edition'
 import JourneyPlayer from './JourneyPlayer'
+import {connectionReview} from './reviewWallet'
 
 const provider=()=>web3Service.getEip1193Provider()||window.ethereum
 function watchWallet(close){
@@ -21,5 +22,5 @@ function readMember(account,signal){
 }
 export default function JourneyCampaign({account,autoReady,blocked,onOpenWallet}){
   return <JourneyPlayer key={account?.toLowerCase()||'disconnected'} account={account} autoReady={autoReady}
-    blocked={blocked} onOpenWallet={onOpenWallet} readMember={readMember} watchWallet={watchWallet}/>
+    blocked={blocked} onOpenWallet={onOpenWallet} readMember={readMember} watchWallet={watchWallet} connectionOnly={connectionReview}/>
 }

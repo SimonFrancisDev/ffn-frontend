@@ -1,6 +1,6 @@
 import { createContext, createElement, useContext, useState, useEffect, useCallback, useMemo } from 'react'
 import { ethers } from 'ethers'
-import { founderReview, requireReviewReady } from '../features/journey2026/reviewWallet'
+import { founderReview, requireConnectionReady } from '../features/journey2026/reviewWallet'
 import { web3Service } from '../Services/web3'
 import { AMOY_CHAIN_ID, NETWORK_CONFIG } from '../constants/addresses'
 import {
@@ -128,7 +128,7 @@ const useWalletState = () => {
     setError(null)
 
     try {
-      if (founderReview) await requireReviewReady()
+      if (founderReview) await requireConnectionReady()
       if (connectionType === 'walletconnect' && !hasWalletConnectSupport) {
         throw new Error('WalletConnect is not configured for this deployment.')
       }

@@ -1,5 +1,8 @@
 import { useEffect, useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { words } from '../../../features/journey2026/edition'
+import NavBrand from '../../../features/journey2026/NavBrand'
+import './JourneyRibbon.css'
 import AccountDropdown from '../../dropdowns/AccountDropdown/AccountDropdown'
 import LanguageDropdown from '../../dropdowns/LanguageDropdown/LanguageDropdown'
 import NotificationDropdown from '../../dropdowns/NotificationDropdown/NotificationDropdown'
@@ -215,6 +218,7 @@ const SERVICES = [
 
 
 const MainNavbar = ({
+  showJourney = false,
   brand = 'Fin Freedom Network',
   navItems = [],
   onNavigate,
@@ -254,7 +258,8 @@ const MainNavbar = ({
   onOpenAdminPanel,
   isAdmin,
 }) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const festive = showJourney ? words(i18n.language).t : null
   const [noticeHeight, setNoticeHeight] = useState(0)
   const [isScrolled, setIsScrolled] = useState(false)
   const [isAboutMenuOpen, setIsAboutMenuOpen] = useState(false)
@@ -423,13 +428,13 @@ const MainNavbar = ({
               onClick={() => onNavigate?.('home')}
             >
               <div className="main-navbar__brand-logo-wrap">
-                <picture className="main-navbar__brand-logo-picture">
+                {festive ? <NavBrand/> : <picture className="main-navbar__brand-logo-picture">
                     <img
                     src={isDark ? '/images/official_logo_2.png' : '/images/official_logo_light.png'}
                     alt="Fin Freedom Network"
                     className="main-navbar__brand-logo"
                     />
-                </picture>
+                </picture>}
                 </div>
             </button>
           </div>
@@ -667,6 +672,7 @@ const MainNavbar = ({
           </div>
         </div>
       </div>
+      {festive && <div className="ffn-nav-ribbon"><span>{festive('christmas')} {festive('newYear')}</span></div>}
     </header>
   )
 }

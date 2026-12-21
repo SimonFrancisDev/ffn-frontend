@@ -1,0 +1,28 @@
+.holiday-lockup { position: relative; display: inline-flex; flex: none; direction: ltr; }
+.header-cap {
+  display: none; position: absolute; left: -2%; top: -18%; width: 29%; height: auto;
+  transform: rotate(-6deg); transform-origin: 28% 84%; pointer-events: none;
+}
+body:has(#holiday-ribbon:not([hidden])) .header-cap { display: block; }
+/* Keep the Christmas trim outside the artwork, text, and interactive controls. */
+.film-ribbon {
+  flex: 0 0 auto; height: 42px; width: 100%; overflow: hidden; pointer-events: none;
+  display: grid; grid-template-columns: 1fr 30px 1fr; align-items: center;
+  background: linear-gradient(180deg, #682133, #421724 50%, #5b1c2b);
+  border-block: 1px solid #c7a66b;
+}
+.film-ribbon i { position: relative; height: 100%; border-bottom: 1px solid #cfab6566; }
+.film-ribbon i::before {
+  content: ""; position: absolute; inset: 0;
+  background: url(art/holiday-trim.svg) left center / auto 100% no-repeat;
+}
+.film-ribbon i:last-child { transform: scaleX(-1); }
+.film-ribbon b { color: #ffe1a2; font: 20px/1 Georgia,serif; text-align: center; }
+#cinema #facts strong { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#cinema .facts,#cinema .fact { min-width: 0; }
+#cinema #reward-art[hidden] { display: none; }
+.film-body { touch-action: pan-y pinch-zoom; }
+@media (max-width: 600px), (max-height: 600px) {
+  .film-ribbon { height: 26px; grid-template-columns: 1fr 20px 1fr; }
+  .film-ribbon b { font-size: 14px; }
+}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import i18n from './i18n'
 import AppShell from './components/Layout/AppShell/AppShell'
 import MainNavbar from './components/Layout/MainNavbar/MainNavbar'
+import { JourneyLayer, useJourneyVisibility } from './features/journey2026/JourneyLayer'
 import Footer from './components/Footer/Footer'
 import MobileDrawer from './components/Layout/MobileDrawer/MobileDrawer'
 import LandingPage from './Pages/Landing/LandingPage'
@@ -545,6 +546,8 @@ function App() {
     referrals: userReferrals,
     downline: userDownline,
   } = useCompleteUserData(walletAccount, isConnected)
+  const journeyWallet = isConnected ? walletAccount : null
+  const festive = useJourneyVisibility(journeyWallet)
 
   useEffect(() => {
     setInternalUserId(getOrCreateInternalUserId())
@@ -1127,6 +1130,7 @@ function App() {
           <OverlayProvider>
             <ToastProvider>
               <>
+          {festive && <JourneyLayer key={journeyWallet || 'visitor'} account={journeyWallet} onOpenWallet={handleOpenWallet} />}
           <TelegramLinkPrompt
             walletAccount={walletAccount}
             isConnected={isConnected}
@@ -1137,6 +1141,7 @@ function App() {
             fullWidth={location.pathname === '/' || location.pathname === '/home'}
             navbar={
               <MainNavbar
+                showJourney={festive}
                 brand="Fin Freedom"
                 navItems={resolvedNavItems}
                 onNavigate={handleNavigate}

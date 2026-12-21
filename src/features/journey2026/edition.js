@@ -35,7 +35,7 @@ export async function readJourney({account,provider,authorize,request,signal}) {
   await check()
   const headers=await authorize(account,{interactive:false})
   await check()
-  if (!headers?.Authorization) throw Error('No session')
+  if (!headers?.Authorization) throw Object.assign(Error('No session'),{code:'JOURNEY_NO_SESSION'})
   const view=await request(headers,signal)
   await check()
   if(view?.subject!==owner || !Object.entries(editionPin).every(([k,v])=>view.edition?.[k]===v) ||

@@ -14,6 +14,7 @@ function readMember(account,signal){
   return readJourney({account,provider:provider(),signal,authorize:getProfileSessionAuth,
     request:async(headers,signal)=>{
       const res=await fetch(getApiUrl('/api/journey/2026/me'),{headers,cache:'no-store',signal})
+      if(res.status===401)throw Object.assign(Error('Expired session'),{code:'JOURNEY_NO_SESSION'})
       if(!res.ok)throw Error('Recap unavailable')
       return (await res.json()).data
     }})

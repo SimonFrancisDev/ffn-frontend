@@ -52,6 +52,6 @@ test('Wrap only reads the existing session and never requests interactive login'
     assert.deepEqual(options,{interactive:false})
     return {}
   }
-  await assert.rejects(readJourney(f.args),/No session/)
+  await assert.rejects(readJourney(f.args),{code:'JOURNEY_NO_SESSION'})
   assert.deepEqual(f.counts(),[0,0])
 })

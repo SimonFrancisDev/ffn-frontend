@@ -65,7 +65,12 @@ export default function JourneyPlayer({account,autoReady=true,blocked=false,onOp
     try{
       const data=await readMember(account,ctl.signal)
       if(!ctl.signal.aborted){setView(data);setMode(data.state==='unavailable'?'noRecord':'film')}
-    }catch(error){if(!ctl.signal.aborted){setView(null);setMode(error?.code==='JOURNEY_WRONG_CHAIN'?'wrongChain':'readFailed')}}
+    }catch(error){
+      if(ctl.signal.aborted)return
+      setView(null)
+      if(error?.code==='JOURNEY_NO_SESSION')setMode('noSession')
+      else setMode(error?.code==='JOURNEY_WRONG_CHAIN'?'wrongChain':'readFailed')
+    }
   }
   const member=view?.state==='member',num=n=>n==null?t('unavailable'):new Intl.NumberFormat(lang).format(n)
   const date=d=>new Intl.DateTimeFormat(lang,{day:'numeric',month:'long',year:'numeric',calendar:'gregory',timeZone:'UTC'}).format(new Date(d))
@@ -99,7 +104,7 @@ export default function JourneyPlayer({account,autoReady=true,blocked=false,onOp
       {mode!=='film'?<div className="ticket"><div className="ticket-top"><SantaWave/><span>FIN FREEDOM NETWORK<br/><small>{t('holiday')} / 2026</small></span></div>
         <button className="close" onClick={close} aria-label={t('close')}>&times;</button>
         <div className="ticket-text"><span className="kicker">{t('invite')}</span><h2 id="invite-title">{t('journey')}<br/><em>{t('wrap')}</em></h2>
-        {['noRecord','wrongChain','readFailed'].includes(mode)?<><p role="status">{t(mode)}</p><div className="actions"><button className="gold" onClick={close}>{t('close')}</button></div></>:<>
+        {['noRecord','wrongChain','noSession','readFailed'].includes(mode)?<><p role="status">{t(mode)}</p><div className="actions"><button className="gold" onClick={close}>{t('close')}</button></div></>:<>
         <p>{example?.description??t(account?'inviteMember':'inviteGuest')}</p><div className="actions">
           {!account&&onOpenWallet&&<button className="gold" onClick={()=>{reopenAfterConnection=true;close();onOpenWallet()}}>{t('connectWallet')}</button>}
           <button disabled={mode==='loading'} className={!account&&onOpenWallet?'quiet':'gold'} onClick={play}>{example?.action??t(account?'open':onOpenWallet?'guest':'greeting')}{mode==='loading'?' ...':''}</button><button className="quiet" onClick={close}>{t('later')}</button></div></>}</div>

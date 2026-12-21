@@ -4,6 +4,19 @@ const wrapCodes = ["en","it","zh","hi","fa","id","ko","fr","vi","ru","es"];
 const wrapNames = ['English','Italiano','简体中文','हिन्दी','فارسی','Bahasa Indonesia','한국어','Français','Tiếng Việt','Русский','Español'];
 export { wrapCodes, wrapMessages };
 const wrapMessages = {
+  noSession:[
+    "Your wallet is connected, but this tab has no active FFN session. Open your recap in the tab where you’re signed in.",
+    "Il wallet è collegato, ma in questa scheda non c’è una sessione FFN attiva. Apri il riepilogo nella scheda in cui hai effettuato l’accesso.",
+    "钱包已连接，但此标签页没有有效的 FFN 登录会话。请在已登录 FFN 的标签页中打开年度回顾。",
+    "आपका वॉलेट जुड़ा है, लेकिन इस टैब में FFN सत्र सक्रिय नहीं है। अपना वार्षिक सारांश उस टैब में खोलें जहाँ आप लॉग इन हैं।",
+    "کیف پول شما متصل است، اما در این برگه نشست فعال FFN ندارید. مرور سال را در برگه‌ای باز کنید که در آن وارد حساب شده‌اید.",
+    "Dompet Anda terhubung, tetapi sesi FFN tidak aktif di tab ini. Buka rangkuman di tab tempat Anda sudah masuk.",
+    "지갑은 연결되었지만 이 탭에는 활성 FFN 세션이 없습니다. 로그인한 탭에서 연말 결산을 열어 주세요.",
+    "Votre portefeuille est connecté, mais aucune session FFN n’est active dans cet onglet. Ouvrez votre bilan dans l’onglet où vous êtes connecté.",
+    "Ví đã kết nối nhưng thẻ này không có phiên FFN đang hoạt động. Hãy mở bản tổng kết trong thẻ bạn đã đăng nhập.",
+    "Кошелёк подключён, но в этой вкладке нет активного сеанса FFN. Откройте итоги года во вкладке, где вы вошли в систему.",
+    "Tu billetera está conectada, pero esta pestaña no tiene una sesión de FFN activa. Abre tu resumen en la pestaña donde iniciaste sesión."
+  ],
   connectWallet:["Connect wallet","Collega il wallet","连接钱包","वॉलेट जोड़ें","اتصال کیف پول","Hubungkan dompet","지갑 연결","Connecter le portefeuille","Kết nối ví","Подключить кошелёк","Conectar cartera"],
   noRecord:["Your wallet is connected. No verified recap is available for this wallet in this edition.","Il wallet è collegato. Per questo wallet non è disponibile un riepilogo verificato in questa edizione.","钱包已连接。本期没有此钱包的已验证回顾。","आपका वॉलेट जुड़ा है। इस संस्करण में इसके लिए कोई सत्यापित सारांश उपलब्ध नहीं है।","کیف پول شما متصل است. در این نسخه گزارشی تأییدشده برای این کیف پول موجود نیست.","Dompet terhubung. Tidak ada rekap terverifikasi untuk dompet ini pada edisi ini.","지갑이 연결되었습니다. 이번 에디션에는 이 지갑의 검증된 기록이 없습니다.","Votre portefeuille est connecté. Aucun bilan vérifié n’est disponible pour ce portefeuille dans cette édition.","Ví đã kết nối. Chưa có bản tổng kết đã xác minh cho ví này trong đợt này.","Кошелёк подключён. В этом выпуске для него нет подтверждённого обзора.","Tu cartera está conectada. No hay un resumen verificado para esta cartera en esta edición."],
   readFailed:["Your private recap could not be opened.","Non è stato possibile aprire il tuo riepilogo privato.","无法打开你的个人回顾。","आपका निजी सारांश नहीं खुल सका।","گزارش خصوصی شما باز نشد.","Rekap pribadi Anda tidak dapat dibuka.","개인 기록을 열 수 없습니다.","Impossible d’ouvrir votre bilan privé.","Không thể mở bản tổng kết riêng của bạn.","Не удалось открыть ваш личный обзор.","No se pudo abrir tu resumen privado."],

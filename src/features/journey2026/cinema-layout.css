@@ -54,3 +54,17 @@
 @keyframes wrap-coin-fall{0%{opacity:0;transform:translate(var(--drift),-85px) scaleX(.5) rotate(-25deg)}15%{opacity:1}48%{transform:translate(0,0) scaleX(.94) rotate(var(--tilt))}55%{transform:translateY(-5px) rotate(var(--tilt))}64%,85%{opacity:1;transform:translateY(0) rotate(var(--tilt))}100%{opacity:0;transform:translateY(0) rotate(var(--tilt))}}
 @media(max-width:620px){.wrap-coin-stream{width:min(54px,16vw)}.wrap-coin-stream img{width:12px;height:12px}.beacon.santa-beacon{width:72px;height:84px}.santa-beacon .santa-wave{width:64px;height:64px}}
 @media(prefers-reduced-motion:reduce){.wrap-coin-stream{display:none}.wrap-coin-stream img{animation:none}}
+.beacon.year-beacon{z-index:1000;gap:4px;border:3px double #efd69c;background:#0c3231;box-shadow:0 0 0 4px #102327,0 5px 22px #09131177}
+.year-beacon:after{content:"\2726";position:absolute;inset:-8px;color:#ffe0a1;font-size:18px;line-height:10px}
+.year-beacon .brand,.ticket-top .brand{width:58px;height:23px;flex:none}
+.year-beacon .beacon-label{font-size:10px;padding-inline:4px;overflow-wrap:anywhere}
+.ticket-top{padding-inline-end:30px;flex-wrap:wrap}
+.stage .film-ribbon{background:#123331}
+.stage .film-ribbon i:before{background:none;content:"\2726";color:#f6dd95;text-align:center}
+.award-tabs{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.award-sheet{display:grid;justify-items:center;gap:12px;width:100%}
+.award-sheet canvas{width:min(100%,610px);height:auto}
+@media(prefers-reduced-motion:no-preference){
+  .year-beacon:after{animation:year-orbit 18s linear infinite}
+  @keyframes year-orbit{to{transform:rotate(360deg)}}
+}

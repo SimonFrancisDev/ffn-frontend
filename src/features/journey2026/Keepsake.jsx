@@ -12,19 +12,23 @@ function image(name){
 }
 
 // Only selected, already formatted display facts reach the PNG renderer.
-async function paint(canvas,{format,title,edition,tagline,cutoff,lang,rows}){
-  const [paper,logo,cap]=await Promise.all([image('ornaments-'+format+'.jpg'),image('ffn.png'),image('santa-cap.svg'),loadGreetingFont()])
-  const w=1080,h=format==='story'?1920:1080
+async function paint(canvas,spec){
+  const [paper,logo]=await Promise.all([image('atlas.png'),image('ffn.png'),loadGreetingFont()])
+  const w=spec.diploma?1620:1080,h=spec.format==='story'?1920:1080
   canvas.width=w;canvas.height=h
-  drawOrnamentCard(canvas.getContext('2d'),{w,h,paper,logo,cap,title,edition,tagline,cutoff,lang,rows})
+  drawOrnamentCard(canvas.getContext('2d'),{w,h,paper,logo,...spec})
 }
 
-export default function Keepsake({t,lang,fields,cutoff,sampleLabel}){
+export default function Keepsake({t,lang,fields,cutoff,sampleLabel,diploma}){
+  const [showAward,setShowAward]=useState(false)
+  const award=Boolean(diploma && showAward)
   const [format,setFormat]=useState('square'),[options,setOptions]=useState({})
   const [rendered,setRendered]=useState(null),[error,setError]=useState(false)
   const picture=useRef(null)
   const selected=f=>options[f.id]??!f.sensitive
-  const spec=JSON.stringify({format,title:t('journey'),edition:sampleLabel??t('wrap'),tagline:t('together'),lang,cutoff,
+  const spec=JSON.stringify(award
+    ? {diploma,lang,title:t('diploma'),tagline:t('topEarners')}
+    : {format,title:t('journey'),edition:sampleLabel??t('wrap'),tagline:t('together'),lang,cutoff,greeting:t('newYear'),
     rows:fields.filter(selected).map(({label,value})=>({label,value}))})
   useEffect(()=>{
     let current=true;setRendered(null);setError(false)
@@ -38,10 +42,29 @@ export default function Keepsake({t,lang,fields,cutoff,sampleLabel}){
     draw().catch(()=>{if(current)setError(true)});return ()=>{current=false}
   },[spec])
   const ready=rendered?.spec===spec
-  function download(){if(!ready)return;const u=URL.createObjectURL(rendered.blob),a=document.createElement('a');a.href=u;a.download='FFN-Journey-2026-'+(sampleLabel?'SAMPLE-':'')+format+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
-  return <div className="card-composer"><canvas ref={picture} role="img" aria-label={t('card')}/>
-    <div>{fields.length>0 && <fieldset><legend>{t('cardFields')}</legend><div className="card-options">{fields.map(f=><label key={f.id}><input type="checkbox" data-field={f.id} checked={selected(f)} onChange={e=>setOptions({...options,[f.id]:e.target.checked})}/>{f.label}</label>)}</div></fieldset>}
+  function download(){
+    if(!ready)return
+    const u=URL.createObjectURL(rendered.blob),a=document.createElement('a')
+    a.href=u
+    a.download=award?'FFN-Diploma-2026-Top50'+(diploma.preview?'-TEST':'')+'.png':
+      'FFN-Journey-2026-'+(sampleLabel?'SAMPLE-':'')+format+'.png'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(u),2000)
+  }
+  return <>
+    {diploma && <div className="award-tabs">
+      <button className={award?'light':'primary'} aria-pressed={!award} onClick={()=>setShowAward(false)}>{t('card')}</button>
+      <button className={award?'primary':'light'} aria-pressed={award} onClick={()=>setShowAward(true)}>{t('diploma')}</button>
+    </div>}
+    <div className={award?'award-sheet':'card-composer'}>
+    <canvas key={spec} ref={picture} role="img" aria-label={t(award?'diploma':'card')}/>
+    {award?<div>
+      {diploma.preview && <p role="status">{t('sampleAward')}</p>}
+      <button className="gold" disabled={!ready} onClick={download}>{t('downloadDiploma')}</button>
+    </div>:<div>{fields.length>0 && <fieldset><legend>{t('cardFields')}</legend><div className="card-options">{fields.map(f=><label key={f.id}><input type="checkbox" data-field={f.id} checked={selected(f)} onChange={e=>setOptions({...options,[f.id]:e.target.checked})}/>{f.label}</label>)}</div></fieldset>}
     <div className="card-tools"><select value={format} aria-label={t('cardFormat')} onChange={e=>setFormat(e.target.value)}><option value="square">{t('square')}</option><option value="story">{t('vertical')}</option></select>
-    <button className="gold" disabled={!ready} onClick={download}>{t('download')}</button></div>{fields.some(f=>f.sensitive)&&<p className="details">{t('exportPrivacy')}</p>}{error&&<output>{t('exportError')}</output>}</div>
-  </div>
+    <button className="gold" disabled={!ready} onClick={download}>{t('download')}</button></div>{fields.some(f=>f.sensitive)&&<p className="details">{t('exportPrivacy')}</p>}</div>}
+    {error&&<output>{t('exportError')}</output>}
+    </div>
+  </>
 }

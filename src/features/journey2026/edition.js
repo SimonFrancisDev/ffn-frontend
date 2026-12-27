@@ -41,6 +41,11 @@ export async function readJourney({account,provider,authorize,request,signal}) {
   if(view?.subject!==owner || !Object.entries(editionPin).every(([k,v])=>view.edition?.[k]===v) ||
     !['member','guest','late','unavailable'].includes(view.state)) throw Error('Invalid edition')
   if(view.state==='member'){
+    if(view.diploma!=null){
+      const {preview,reference}=view.diploma
+      const pattern=preview?/^TEST-2026-[A-F0-9]{12}$/:/^FFN-2026-[A-F0-9]{12}$/
+      if(typeof preview!=='boolean'||typeof reference!=='string'||!pattern.test(reference))throw Error('Invalid award')
+    }
     const {joined,days,counts,rewards}=view
     if(joined===null ? days!==null : !validDays(joined,days))throw Error('Invalid membership dates')
     for(const key of ['ffLevels','plusLevels','p4','p12','p39','ffAuto','ffRecycles']){

@@ -59,31 +59,64 @@ function drawFacts(g,{rows,left,right,top,bottom,lang,story}){
   }
 }
 
-export function drawOrnamentCard(g,{w,h,paper,logo,cap,title,edition,tagline,cutoff,lang,rows}){
-  const story=h>w, left=w*(story ? .445 : .425),right=w*.958,mid=(left+right)/2,width=right-left
+function frame(g,w,h,paper,logo,lang){
   g.drawImage(paper,0,0,w,h)
-  const shade=g.createLinearGradient(w*.35,0,w,0)
-  shade.addColorStop(0,'rgba(42,0,5,0)');shade.addColorStop(.3,'rgba(42,0,5,.19)');shade.addColorStop(1,'rgba(42,0,5,.23)')
+  const shade=g.createLinearGradient(0,0,w,h)
+  shade.addColorStop(0,'rgba(7,26,39,.84)')
+  shade.addColorStop(.5,'rgba(8,42,44,.93)')
+  shade.addColorStop(1,'rgba(14,25,40,.84)')
   g.fillStyle=shade;g.fillRect(0,0,w,h)
-  g.direction=lang==='fa'?'rtl':'ltr';g.textBaseline='middle'
-  function center(text,y,px,face,weight,color){
-    do{g.font=weight+' '+px+'px '+face;if(g.measureText(text).width<=width)break;px--}while(px>12)
-    g.textAlign='center';g.fillStyle=color;g.fillText(text,mid,y)
+  g.strokeStyle='#dfbc76'
+  for(const inset of [30,42]){
+    g.lineWidth=inset===30?4:1
+    g.strokeRect(inset,inset,w-inset*2,h-inset*2)
   }
-  const shift=rows.length?0:h*.14,logoY=h*(story ? .066 : .027)+shift
-  g.save();g.shadowColor='#fff3d8';g.shadowBlur=3
-  g.drawImage(logo,135,126,350,135,mid-102,logoY,204,79);g.restore()
-  g.save();g.translate(mid-102,logoY+1);g.rotate(-.1);g.drawImage(cap,-1,-14,57,42);g.restore()
-  center(title,h*.139+shift,story?66:55,serif,'500',cream)
-  center(edition,h*.194+shift,story?51:40,serif,'italic',gold)
-  center(tagline,h*.242+shift,story?27:23,sans,'500',cream)
-  drawFacts(g,{rows,left,right,top:h*.274,bottom:h*.698,lang,story})
-  // Deliberately verbatim from the approved English greeting; metric labels follow the site language.
-  g.direction='ltr'
-  center('Happy Festive Season',h*.770,story?90:79,script,'400',cream)
-  center('From All Of Us at',h*.825,story?34:27,sans,'500',cream)
-  center('Fin Freedom Network',h*.870,story?50:43,serif,'600',gold)
-  g.direction=lang==='fa'?'rtl':'ltr'
-  if(cutoff)center(cutoff,h*.934,story?25:22,sans,'500',cream)
-  center('FINFREEDOMNETWORK.IO',h*.969,story?23:19,sans,'600',gold)
+  // Gold firework engravings at the corners leave a quiet centre for text.
+  for(const x of [43,w-43])for(const y of [43,h-43]){
+    g.save();g.translate(x,y);g.scale(x>w/2?-1:1,y>h/2?-1:1)
+    for(let i=1;i<22;i++){
+      const a=Math.PI*i/44,r=i%2?91:133
+      g.lineWidth=i%2?1.5:3
+      g.beginPath();g.moveTo(20*Math.cos(a),20*Math.sin(a))
+      g.lineTo(r*Math.cos(a),r*Math.sin(a));g.stroke()
+      g.fillStyle=gold;g.beginPath();g.arc((r+10)*Math.cos(a),(r+10)*Math.sin(a),2.7,0,Math.PI*2);g.fill()
+    }
+    g.restore()
+  }
+  g.direction=lang==='fa'?'rtl':'ltr';g.textBaseline='middle'
+  g.drawImage(logo,135,126,350,135,w/2-113,h*.095-44,226,88)
+  return (text,y,px,face,weight,color)=>{
+    do{g.font=weight+' '+px+'px '+face;if(g.measureText(text).width<=w*.76)break;px--}while(px>12)
+    g.textAlign='center';g.fillStyle=color;g.fillText(text,w/2,h*y)
+  }
+}
+
+export function drawOrnamentCard(g,{w,h,paper,logo,title,edition,tagline,cutoff,lang,rows,greeting,diploma}){
+  const center=frame(g,w,h,paper,logo,lang)
+  if(diploma){
+    center('FIN FREEDOM NETWORK   /   2026',.19,31,sans,600,gold)
+    center(title,.31,106,serif,'italic',cream)
+    center(tagline,.435,51,sans,500,gold)
+    g.save();g.translate(w/2,h*.60)
+    for(let i=0;i<72;i++){
+      g.rotate(Math.PI/36);g.lineWidth=3
+      g.beginPath();g.moveTo(0,88);g.lineTo(0,i%2?106:98);g.stroke()
+    }
+    g.beginPath();g.arc(0,0,80,0,Math.PI*2);g.fillStyle='#f4d899';g.fill();g.restore()
+    center('50',.60,86,serif,600,'#112a33')
+    g.direction='ltr'
+    center(diploma.reference,.765,34,sans,600,cream)
+    g.direction=lang==='fa'?'rtl':'ltr'
+    center('2026',.85,53,serif,'italic',gold)
+    center('FINFREEDOMNETWORK.IO',.922,23,sans,500,gold)
+    return
+  }
+  const story=h>w,shift=rows.length?0:.15
+  center(title,.19+shift,story?69:54,serif,500,cream)
+  center(edition,.246+shift,story?54:37,serif,'italic',gold)
+  drawFacts(g,{rows,left:w*.13,right:w*.87,top:h*.29,bottom:h*.735,lang,story})
+  center(greeting,rows.length ? .796 : .59,story?85:60,lang==='en'?script:serif,400,gold)
+  center(tagline,rows.length ? .85 : .675,story?33:25,sans,500,cream)
+  if(cutoff)center(cutoff,.90,story?27:21,sans,500,cream)
+  center('FINFREEDOMNETWORK.IO',.939,story?23:18,sans,600,gold)
 }

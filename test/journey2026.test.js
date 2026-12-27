@@ -55,3 +55,13 @@ test('Wrap only reads the existing session and never requests interactive login'
   await assert.rejects(readJourney(f.args),{code:'JOURNEY_NO_SESSION'})
   assert.deepEqual(f.counts(),[0,0])
 })
+test('sample and official award references cannot be interchanged',async()=>{
+  const f=fixture()
+  for(const preview of [true,false]){
+    const reference=(preview?'TEST-2026-':'FFN-2026-')+'012345ABCDEF'
+    f.record.diploma={preview,reference}
+    assert.equal((await readJourney(f.args)).diploma.reference,reference)
+    f.record.diploma.preview=!preview
+    await assert.rejects(readJourney(f.args),/Invalid award/)
+  }
+})

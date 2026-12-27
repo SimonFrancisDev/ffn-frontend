@@ -4,14 +4,13 @@ import { useTranslation } from 'react-i18next'
 import { displayAmount, words } from './edition'
 import { art } from './art'
 import Keepsake from './Keepsake'
-import SantaWave from './SantaWave'
 import RewardArt from './RewardArt'
 import design from './cinema-layout.css?inline'
 
-const seenKey='ffn:holiday-wrap:2026:invitation-seen'
+const seenKey='ffn:new-year-wrap:2026:invitation-seen'
 let seenInTab=false
 let reopenAfterConnection=false
-function Logo() {return <span className="holiday-lockup"><span className="brand"><img src={art('ffn.png')} alt="Fin Freedom Network"/></span><img className="header-cap" src={art('santa-cap.svg')} alt=""/></span>}
+function Logo() {return <span className="brand"><img src={art('ffn.png')} alt="Fin Freedom Network"/></span>}
 
 function Counter({amount,lang}){
   const [step,setStep]=useState(0)
@@ -82,7 +81,7 @@ export default function JourneyPlayer({account,autoReady=true,blocked=false,onOp
     {title:'F-Freedom / '+t('cycles'),facts:['p4','p12','p39'].map(k=>fact(k.toUpperCase(),c[k])),art:'orbit'},
     {title:'F-Freedom / '+t('turn'),facts:[fact(t('auto'),c.ffAuto),fact(t('recycles'),c.ffRecycles)],art:'atlas'},
     ...['USDT','FGT','FGTr'].map(asset=>({asset,title:asset==='USDT'?t('received'):t('earned',{asset}),line:t('privateStory'),art:'orbit'})),ending
-  ]:[{title:t('christmas'),line:t(view?.state==='late'?'late':view?.state==='unavailable'?'unavailable':'inviteGuest'),art:'atlas'},ending]
+  ]:[{title:t('newYear'),line:t(view?.state==='late'?'late':view?.state==='unavailable'?'unavailable':'inviteGuest'),art:'atlas'},ending]
   const scene=scenes[page]||ending
   const go=n=>{if(n>=scenes.length){close();return}setReveal(false);setPage(n);furthest.current=Math.max(n,furthest.current)}
   const amount=scene.asset && view?.rewards?.[scene.asset]
@@ -98,10 +97,10 @@ export default function JourneyPlayer({account,autoReady=true,blocked=false,onOp
     <style>{':host{--gold:#ffe5aa;--aqua:#9ae5db;font:16px/1.45 system-ui;color:#fff7e8} [hidden]{display:none!important} .header-cap{display:block} .fact strong{overflow-wrap:anywhere} .film-foot{flex-wrap:wrap} button:focus-visible,select:focus-visible{outline:2px solid #9ae5db;outline-offset:3px}'}</style>
     <style>{design}</style>
     {ready && !blocked && <div lang={lang} dir={lang==='fa'?'rtl':'ltr'}>
-    <button ref={beacon} className="beacon santa-beacon" hidden={mode!=='idle'} aria-label={t(account?'open':'greeting')} onClick={()=>setMode('invite')}>{mode==='idle'&&<SantaWave repeat/>}<span className="beacon-label">{t('wrap')}</span></button>
+    <button ref={beacon} className="beacon year-beacon" hidden={mode!=='idle'} aria-label={t(account?'open':'greeting')} onClick={()=>setMode('invite')}><Logo/><span className="beacon-label">{t('wrap')}</span></button>
     {mode!=='idle' && <dialog ref={dialog} id={mode==='film'?'cinema':'invitation'} aria-labelledby={mode==='film'?'scene-title':'invite-title'}
       onCancel={e=>{e.preventDefault();close()}}>
-      {mode!=='film'?<div className="ticket"><div className="ticket-top"><SantaWave/><span>FIN FREEDOM NETWORK<br/><small>{t('holiday')} / 2026</small></span></div>
+      {mode!=='film'?<div className="ticket"><div className="ticket-top"><Logo/><span>FIN FREEDOM NETWORK<br/><small>{t('annual')} / 2026</small></span></div>
         <button className="close" onClick={close} aria-label={t('close')}>&times;</button>
         <div className="ticket-text"><span className="kicker">{t('invite')}</span><h2 id="invite-title">{t('journey')}<br/><em>{t('wrap')}</em></h2>
         {['noRecord','wrongChain','noSession','readFailed'].includes(mode)?<><p role="status">{t(mode)}</p><div className="actions"><button className="gold" onClick={close}>{t('close')}</button></div></>:<>
@@ -118,7 +117,7 @@ export default function JourneyPlayer({account,autoReady=true,blocked=false,onOp
           {scene.asset && <><button className="light" aria-expanded={reveal} onClick={()=>setReveal(!reveal)}>{t(reveal?'hide':'show')}</button>
             {reveal && <div className="fact">{amount?<Counter amount={amount} lang={lang}/>:<strong>{t('unavailable')}</strong>}<small>{scene.asset}</small></div>}</>}
           {member && <p className="details">{t('through',{date:date(Date.parse(view.edition.endExclusive)-1)})}</p>}
-          {scene.card && <Keepsake t={t} lang={lang} fields={exportFields} sampleLabel={example?.label} cutoff={member?t('through',{date:date(Date.parse(view.edition.endExclusive)-1)}):''}/>}
+          {scene.card && <Keepsake t={t} lang={lang} fields={exportFields} diploma={member && !example ? view.diploma : null} sampleLabel={example?.label} cutoff={member?t('through',{date:date(Date.parse(view.edition.endExclusive)-1)}):''}/>}
         </section></div><footer className="film-foot"><div><span id="count">{num(page+1)} / {num(scenes.length)}</span>
         <div id="segments" aria-hidden="true">{scenes.map((_,i)=><i key={i} className={i===page?'seen current':i<=furthest.current?'seen':''}/>)}</div></div>
         <div className="actions"><button className="light" disabled={!page} onClick={()=>go(page-1)}>{t('back')}</button><button className="primary" onClick={()=>go(page+1)}>{t(page===scenes.length-1?'finish':'next')}</button></div></footer></article>}

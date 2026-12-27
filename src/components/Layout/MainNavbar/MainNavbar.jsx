@@ -672,7 +672,7 @@ const MainNavbar = ({
           </div>
         </div>
       </div>
-      {festive && <div className="ffn-nav-ribbon"><span>{festive('christmas')} {festive('newYear')}</span></div>}
+      {festive && <div className="ffn-nav-ribbon"><span>{festive('newYear')} 2027</span></div>}
     </header>
   )
 }
